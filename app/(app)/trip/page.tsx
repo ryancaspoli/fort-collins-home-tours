@@ -25,6 +25,7 @@ import { HomeThumb } from "@/components/HomeCard";
 import Sheet from "@/components/Sheet";
 import DayPicker from "@/components/DayPicker";
 import LiveDot from "@/components/LiveDot";
+import BrandBar from "@/components/BrandBar";
 
 const AREA_ORDER: Area[] = ["Fort Collins", "Windsor", "Other"];
 const UNSCHEDULED = "none";
@@ -135,7 +136,8 @@ export default function TripPage() {
   return (
     <main className="px-4 pt-safe">
       <header className="pb-2 pt-6">
-        <h1 className="text-[34px] font-bold leading-tight tracking-tight">Trip</h1>
+        <BrandBar />
+          <h1 className="text-[34px] font-bold leading-tight tracking-tight">Trip</h1>
         <p className="text-[13px] text-ios-gray">
           Press and hold a home, then drag it onto a day <LiveDot />
         </p>

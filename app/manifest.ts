@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { BRAND } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Fort Collins Home Tours",
-    short_name: "Home Tours",
+    name: BRAND.name,
+    short_name: BRAND.shortName,
     start_url: "/homes",
     display: "standalone",
     background_color: "#f2f2f7",

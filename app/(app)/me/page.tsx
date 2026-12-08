@@ -8,6 +8,8 @@ import { PEOPLE } from "@/lib/people";
 import { clearSession, saveSession } from "@/lib/session";
 import type { Person } from "@/lib/types";
 import LiveDot from "@/components/LiveDot";
+import { BRAND } from "@/lib/brand";
+import BrandBar from "@/components/BrandBar";
 
 export default function MePage() {
   const router = useRouter();
@@ -17,10 +19,10 @@ export default function MePage() {
   const inviteUrl = typeof window !== "undefined" ? `${window.location.origin}/?room=${encodeURIComponent(room)}` : "";
 
   async function share() {
-    const text = `Join our Fort Collins home tour planner. Room code: ${room}`;
+    const text = `Join the ${BRAND.name}. Room code: ${room}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Home Tours", text, url: inviteUrl });
+        await navigator.share({ title: BRAND.name, text, url: inviteUrl });
         return;
       } catch {
         /* cancelled */
@@ -42,7 +44,8 @@ export default function MePage() {
   return (
     <main className="px-4 pt-safe">
       <header className="pb-4 pt-6">
-        <h1 className="text-[34px] font-bold leading-tight tracking-tight">Me</h1>
+        <BrandBar />
+          <h1 className="text-[34px] font-bold leading-tight tracking-tight">Me</h1>
         <p className="text-[13px] text-ios-gray">
           Signed in as {person} <LiveDot />
         </p>

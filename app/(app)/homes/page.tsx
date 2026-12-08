@@ -7,6 +7,7 @@ import { isBuyer } from "@/lib/people";
 import type { Area, Home } from "@/lib/types";
 import HomeCard from "@/components/HomeCard";
 import LiveDot from "@/components/LiveDot";
+import BrandBar from "@/components/BrandBar";
 
 type Filter = "all" | "matches" | "todo" | "passed";
 type Sort = "newest" | "price" | "beds";
@@ -67,7 +68,9 @@ export default function HomesPage() {
 
   return (
     <main className="px-4 pt-safe">
-      <header className="flex items-end justify-between pb-3 pt-6">
+      <header className="pb-3 pt-6">
+        <BrandBar />
+        <div className="flex items-end justify-between">
         <div>
           <h1 className="text-[34px] font-bold leading-tight tracking-tight">Homes</h1>
           <p className="text-[13px] text-ios-gray">
@@ -80,6 +83,7 @@ export default function HomesPage() {
         >
           <ArrowDownUp className="h-4 w-4" /> {SORT_LABEL[sort]}
         </button>
+        </div>
       </header>
 
       <div className="sticky top-0 z-30 -mx-4 bg-ios-bg/90 px-4 pb-3 pt-safe backdrop-blur-xl">

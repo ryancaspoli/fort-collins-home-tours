@@ -1,4 +1,4 @@
-# Fort Collins Home Tours
+# Caspoli Fort Collins Home Planner
 
 A phone-friendly app for Ryan, Madison and their realtor to plan house tours in Fort Collins and Windsor, CO on **Fri Jan 8 – Mon Jan 11, 2027**.
 
@@ -78,4 +78,4 @@ npm run build                # production build, zero TypeScript errors
 | `lib/listing.ts` | Address-from-link parsing and Fort Collins / Windsor detection |
 | `supabase/schema.sql` | Database tables, access rules, and live updates |
 
-To change names, edit `lib/people.ts`. To change trip dates, edit `lib/trip.ts`.
+To change the app name, edit `lib/brand.ts`. To change people, edit `lib/people.ts`. To change trip dates, edit `lib/trip.ts`.

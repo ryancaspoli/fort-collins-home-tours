@@ -8,6 +8,7 @@ import { loadSession, normalizeRoom, saveSession } from "@/lib/session";
 import { PEOPLE } from "@/lib/people";
 import type { Person } from "@/lib/types";
 import SetupNeeded from "@/components/SetupNeeded";
+import { BRAND } from "@/lib/brand";
 
 type Step = "code" | "create" | "who";
 
@@ -71,8 +72,9 @@ export default function JoinPage() {
           <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-[22px] bg-ios-blue shadow-lg shadow-blue-500/30">
             <HomeIcon className="h-10 w-10 text-white" strokeWidth={2.2} />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Home Tours</h1>
-          <p className="mt-1 text-[15px] text-ios-gray">Fort Collins &amp; Windsor · Jan 8–11, 2027</p>
+          <p className="text-[15px] font-semibold uppercase tracking-[0.2em] text-ios-blue">The {BRAND.family}s</p>
+          <h1 className="mt-1 text-3xl font-bold leading-tight tracking-tight">{BRAND.name}</h1>
+          <p className="mt-2 text-[15px] text-ios-gray">{BRAND.tagline}</p>
         </div>
 
         {step === "code" && (
