@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Home as HomeIcon, Loader2, Plus } from "lucide-react";
+import { ArrowRight, Loader2, Plus } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { loadSession, normalizeRoom, saveSession } from "@/lib/session";
 import { PEOPLE } from "@/lib/people";
@@ -69,10 +69,9 @@ export default function JoinPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-safe pb-safe">
       <div className="flex flex-1 flex-col justify-center py-10">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-[22px] bg-ios-blue shadow-lg shadow-blue-500/30">
-            <HomeIcon className="h-10 w-10 text-white" strokeWidth={2.2} />
-          </div>
-          <p className="text-[15px] font-semibold uppercase tracking-[0.2em] text-ios-blue">The {BRAND.family}s</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="Caspoli family logo" className="mb-4 h-24 w-24 rounded-[26px] shadow-lg shadow-emerald-900/25" />
+          <p className="text-[15px] font-semibold uppercase tracking-[0.2em] text-[#1D4A3A]">The {BRAND.family}s</p>
           <h1 className="mt-1 text-3xl font-bold leading-tight tracking-tight">{BRAND.name}</h1>
           <p className="mt-2 text-[15px] text-ios-gray">{BRAND.tagline}</p>
         </div>

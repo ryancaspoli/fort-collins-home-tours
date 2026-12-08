@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#007aff"/><path d="M32 14 12 30h6v20h10V38h8v12h10V30h6z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><clipPath id="rm-badge-clip"><circle cx="60" cy="60" r="44"/></clipPath></defs>
+<rect width="120" height="120" rx="27" fill="#1D4A3A"/>
+<circle cx="60" cy="60" r="44" fill="#F08A3C"/>
+<g clip-path="url(#rm-badge-clip)">
+<circle cx="59" cy="48" r="10" fill="#FFD27A"/>
+<path d="M0 94 L30 60 L41 66 L53 44 L59 53 L64 40 L73 55 L86 62 L120 94 Z" fill="#1D4A3A"/>
+<rect x="0" y="93" width="120" height="30" fill="#1D4A3A"/>
+<rect x="43" y="79" width="32" height="30" fill="#FFF4E6"/>
+<path d="M32 82 L59 60 L86 82 Z" fill="#F6D7B0" stroke="#1D4A3A" stroke-width="2" stroke-linejoin="round"/>
+<text x="59" y="97.5" text-anchor="middle" font-family="Space Grotesk, Arial, sans-serif" font-weight="700" font-size="12.5" letter-spacing="0.3" fill="#1D4A3A">R&amp;M</text>
+</g>
+<circle cx="60" cy="60" r="50" fill="none" stroke="#F6D7B0" stroke-width="2.5"/>
+</svg>
