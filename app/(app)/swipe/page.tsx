@@ -11,6 +11,7 @@ import PhotoDots from "@/components/PhotoDots";
 import { activeRoom, labeledPhotos, listingPhotos, roomJumps } from "@/lib/photos";
 import RoomChips from "@/components/RoomChips";
 import Sheet from "@/components/Sheet";
+import CandidateDetails from "@/components/CandidateDetails";
 import ListingLinks from "@/components/ListingLinks";
 import { BUYERS, isBuyer, personInfo } from "@/lib/people";
 import { formatFullPrice, statsLine, street } from "@/lib/format";
@@ -169,6 +170,8 @@ export default function SwipePage() {
   const [matched, setMatched] = useState<SwipeCandidate | null>(null);
   const busy = useRef(false);
   const [showPassed, setShowPassed] = useState(false);
+  const [showLiked, setShowLiked] = useState(false);
+  const [details, setDetails] = useState<SwipeCandidate | null>(null);
   const [rescued, setRescued] = useState<string[]>([]);
 
   const other = BUYERS.find((b) => b !== person) ?? "Madison";
@@ -196,6 +199,38 @@ export default function SwipePage() {
       .map((s) => candidates.find((c) => c.id === s.candidate_id))
       .filter((c): c is SwipeCandidate => !!c && !c.home_id);
   }, [candidates, swipes, person]);
+
+  // Homes I liked or super-liked, newest first, and homes my partner liked that I haven't swiped yet.
+  const liked = useMemo(
+    () =>
+      swipes
+        .filter((s) => s.voter === person && s.direction !== "left")
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((s) => ({ c: candidates.find((x) => x.id === s.candidate_id), super: s.direction === "up" }))
+        .filter((x): x is { c: SwipeCandidate; super: boolean } => !!x.c),
+    [candidates, swipes, person],
+  );
+  const partnerPicks = useMemo(() => {
+    const mine = new Set(swipes.filter((s) => s.voter === person).map((s) => s.candidate_id));
+    return swipes
+      .filter((s) => s.voter !== person && s.direction !== "left" && !mine.has(s.candidate_id))
+      .map((s) => ({ c: candidates.find((x) => x.id === s.candidate_id), super: s.direction === "up" }))
+      .filter((x): x is { c: SwipeCandidate; super: boolean } => !!x.c && !x.c.home_id);
+  }, [candidates, swipes, person]);
+
+  // Where a home I liked stands.
+  function likeStatus(c: SwipeCandidate) {
+    if (c.home_id) return { text: "On touring list", tone: "bg-brand text-white" };
+    const theirs = voteOf(c.id, other);
+    if (theirs === "left") return { text: `${other} passed`, tone: "bg-gray-200 text-gray-600" };
+    return { text: `Waiting on ${other}`, tone: "bg-sunset-light text-gray-800" };
+  }
+
+  function reviewNow(c: SwipeCandidate) {
+    haptic();
+    setRescued((r) => [c.id, ...r.filter((x) => x !== c.id)]);
+    setShowLiked(false);
+  }
 
   async function lookAgain(c: SwipeCandidate) {
     haptic();
@@ -274,7 +309,12 @@ export default function SwipePage() {
       <div className="flex items-baseline justify-between">
         <h1 className="text-[28px] font-bold tracking-tight">Discover</h1>
         <span className="flex items-center gap-3 text-[13px] text-ios-gray">
-          {queue.length > 0 && <span>{queue.length} to go</span>}
+          {liked.length + partnerPicks.length > 0 && (
+            <button onClick={() => setShowLiked(true)} className="flex h-11 items-center gap-1 font-semibold text-brand">
+              <Heart className="h-4 w-4" /> Liked ({liked.length})
+              {partnerPicks.length > 0 && <span className="ml-0.5 h-2 w-2 rounded-full bg-sunset" />}
+            </button>
+          )}
           {passed.length > 0 && (
             <button onClick={() => setShowPassed(true)} className="flex h-11 items-center gap-1 font-semibold text-brand">
               <Undo2 className="h-4 w-4" /> Passed ({passed.length})
@@ -282,7 +322,7 @@ export default function SwipePage() {
           )}
         </span>
       </div>
-      <p className="mb-3 text-[13px] text-ios-gray">Tap the photo to see more. Right to like, left to pass, up to super-like. Both like it, or one super-like, and it&apos;s on the list.</p>
+      <p className="mb-3 text-[13px] text-ios-gray">{queue.length > 0 ? `${queue.length} to go. ` : ""}Tap the photo to see more. Right to like, left to pass, up to super-like. Both like it, or one super-like, and it&apos;s on the list.</p>
 
       <div className="relative flex-1">
         {loading ? (
@@ -344,18 +384,89 @@ export default function SwipePage() {
           </div>
         </div>
       )}
+      <Sheet open={showLiked} onClose={() => setShowLiked(false)} title="Liked homes" tall>
+        {partnerPicks.length > 0 && (
+          <>
+            <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-ios-gray">{other} liked these, waiting on you</h3>
+            <ul className="mb-5 space-y-2">
+              {partnerPicks.map(({ c, super: sup }) => (
+                <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-white p-2 shadow-sm">
+                  <button onClick={() => setDetails(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <ListingPhoto src={listingPhotos(c)[0]} className="h-16 w-20 shrink-0 rounded-xl" iconClassName="h-6 w-6" lazy />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{street(c.address)}</span>
+                      <span className="block truncate text-[12px] text-ios-gray">
+                        {formatFullPrice(c.price)} · {statsLine(c)}
+                      </span>
+                      <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] font-semibold text-sunset">
+                        {sup ? <Star className="h-3 w-3 fill-sunset" /> : <Heart className="h-3 w-3 fill-sunset" />} {other} {sup ? "super-liked" : "liked"}
+                      </span>
+                    </span>
+                  </button>
+                  <button onClick={() => reviewNow(c)} className="pressable h-11 shrink-0 rounded-xl bg-brand px-3 text-[14px] font-semibold text-white">
+                    Swipe now
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-ios-gray">Your likes</h3>
+        {liked.length === 0 ? (
+          <p className="pb-4 text-[15px] text-ios-gray">Homes you swipe right or up on will show up here.</p>
+        ) : (
+          <ul className="space-y-2 pb-4">
+            {liked.map(({ c, super: sup }) => {
+              const st = likeStatus(c);
+              const inner = (
+                <>
+                  <ListingPhoto src={listingPhotos(c)[0]} className="h-16 w-20 shrink-0 rounded-xl" iconClassName="h-6 w-6" lazy />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 truncate text-[15px] font-semibold">
+                      {sup && <Star className="h-3.5 w-3.5 shrink-0 fill-sunset text-sunset" />}
+                      <span className="truncate">{street(c.address)}</span>
+                    </span>
+                    <span className="block truncate text-[12px] text-ios-gray">
+                      {formatFullPrice(c.price)} · {statsLine(c)}
+                    </span>
+                    <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.tone}`}>{st.text}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={c.id}>
+                  {c.home_id ? (
+                    <Link href={`/home/${c.home_id}`} className="flex items-center gap-3 rounded-2xl bg-white p-2 shadow-sm">
+                      {inner}
+                    </Link>
+                  ) : (
+                    <button onClick={() => setDetails(c)} className="flex w-full items-center gap-3 rounded-2xl bg-white p-2 text-left shadow-sm">
+                      {inner}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Sheet>
+      <Sheet open={!!details} onClose={() => setDetails(null)} title={details ? street(details.address) : ""} tall>
+        {details && <CandidateDetails c={details} />}
+      </Sheet>
       <Sheet open={showPassed} onClose={() => setShowPassed(false)} title="Homes you passed on">
         <p className="mb-3 text-[14px] text-ios-gray">Changed your mind? Tap Look again to put a home back on top of your deck.</p>
         <ul className="space-y-2 pb-4">
           {passed.map((c) => (
             <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-white p-2 shadow-sm">
-              <ListingPhoto src={listingPhotos(c)[0]} className="h-16 w-20 shrink-0 rounded-xl" iconClassName="h-6 w-6" lazy />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold">{street(c.address)}</span>
-                <span className="block truncate text-[12px] text-ios-gray">
-                  {formatFullPrice(c.price)} · {statsLine(c)}
+              <button onClick={() => setDetails(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <ListingPhoto src={listingPhotos(c)[0]} className="h-16 w-20 shrink-0 rounded-xl" iconClassName="h-6 w-6" lazy />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold">{street(c.address)}</span>
+                  <span className="block truncate text-[12px] text-ios-gray">
+                    {formatFullPrice(c.price)} · {statsLine(c)}
+                  </span>
                 </span>
-              </span>
+              </button>
               <button onClick={() => lookAgain(c)} className="pressable h-11 shrink-0 rounded-xl bg-brand px-3 text-[14px] font-semibold text-white">
                 Look again
               </button>
