@@ -17,3 +17,10 @@ export function googleRouteUrl(addresses: string[]): string | null {
   if (waypoints.length) url += `&waypoints=${encodeURIComponent(waypoints.join("|"))}`;
   return url;
 }
+
+/** The home's Zillow page, or a Zillow search for its address when we don't have the page. */
+export function zillowUrl(h: { zillow_url?: string | null; address: string }): string {
+  if (h.zillow_url) return h.zillow_url;
+  const slug = h.address.replace(/[#,]/g, "").trim().replace(/\s+/g, "-");
+  return `https://www.zillow.com/homes/${encodeURIComponent(slug)}_rb/`;
+}

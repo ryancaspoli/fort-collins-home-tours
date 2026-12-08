@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, ExternalLink, MapPinned, Navigation, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, MapPinned, Navigation, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useRoom } from "@/lib/room-store";
 import { BUYERS, isBuyer, personInfo } from "@/lib/people";
 import { formatFullPrice, statsLine, street } from "@/lib/format";
@@ -19,7 +19,8 @@ import MustHaves from "@/components/MustHaves";
 import Scorecard from "@/components/Scorecard";
 import PhotoStrip from "@/components/PhotoStrip";
 import PhotoGallery from "@/components/PhotoGallery";
-import { listingPhotos } from "@/lib/photos";
+import { labeledPhotos } from "@/lib/photos";
+import ListingLinks from "@/components/ListingLinks";
 import HomeForm from "@/components/HomeForm";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -68,7 +69,7 @@ export default function HomeDetailPage() {
       </div>
 
       <div className="mt-1">
-        <PhotoGallery photos={listingPhotos(home)} />
+        <PhotoGallery photos={labeledPhotos(home)} />
       </div>
 
       <div className="mt-4 px-1">
@@ -80,14 +81,22 @@ export default function HomeDetailPage() {
           {home.neighborhood ? ` · ${home.neighborhood}` : ""}
         </p>
         {home.beds != null && home.beds < 5 && <p className="mt-1 text-[13px] font-medium text-amber-700">Under 5 bedrooms</p>}
+        {(home.highlights ?? []).length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {home.highlights.map((h) => (
+              <span key={h} className="inline-flex items-center gap-1 rounded-full bg-sunset-light px-2.5 py-1 text-[12px] font-semibold text-gray-800">
+                <Sparkles className="h-3.5 w-3.5 text-sunset" /> {h}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="mt-4 flex gap-2">
-        {home.url && (
-          <a href={home.url} target="_blank" rel="noreferrer" className={linkBtn}>
-            <ExternalLink className="h-4 w-4" /> {home.source ?? "Listing"}
-          </a>
-        )}
+      <div className="mt-4">
+        <ListingLinks address={home.address} zillow={home.zillow_url} realtor={home.realtor_url} original={home.url} source={home.source} />
+      </div>
+
+      <div className="mt-2 flex gap-2">
         <a href={appleMapsUrl(home.address)} target="_blank" rel="noreferrer" className={linkBtn}>
           <Navigation className="h-4 w-4" /> Apple Maps
         </a>
