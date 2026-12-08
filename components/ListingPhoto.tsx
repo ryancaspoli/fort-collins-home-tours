@@ -17,8 +17,10 @@ export default function ListingPhoto({
   iconClassName?: string;
   lazy?: boolean;
 }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (!src || failed === src) {
+  // Try the photo directly first; if the host blocks it, retry through our server.
+  const [stage, setStage] = useState<{ src: string | null | undefined; n: number }>({ src, n: 0 });
+  const n = stage.src === src ? stage.n : 0;
+  if (!src || n >= 2) {
     return (
       <div className={`${className} flex items-center justify-center bg-gradient-to-br from-brand to-brand-dark`}>
         <House className={`${iconClassName} text-white/40`} />
@@ -28,12 +30,12 @@ export default function ListingPhoto({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={n === 0 ? src : `/api/img?url=${encodeURIComponent(src)}`}
       alt=""
       draggable={false}
       referrerPolicy="no-referrer"
       loading={lazy ? "lazy" : undefined}
-      onError={() => setFailed(src)}
+      onError={() => setStage({ src, n: n + 1 })}
       className={`${className} object-cover`}
     />
   );
