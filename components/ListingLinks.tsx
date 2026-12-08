@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { zillowUrl } from "@/lib/maps";
+import { realtorUrl, zillowUrl } from "@/lib/maps";
 
 // Zillow and Realtor.com buttons for a listing, plus the original listing when it came from elsewhere.
 export default function ListingLinks({
@@ -28,11 +28,9 @@ export default function ListingLinks({
       <a href={zillowUrl({ zillow_url: zillow, address })} target="_blank" rel="noreferrer" className={btn}>
         <ExternalLink className="h-4 w-4 shrink-0" /> Zillow
       </a>
-      {realtor && (
-        <a href={realtor} target="_blank" rel="noreferrer" className={btn}>
-          <ExternalLink className="h-4 w-4 shrink-0" /> Realtor.com
-        </a>
-      )}
+      <a href={realtorUrl({ realtor_url: realtor, address })} target="_blank" rel="noreferrer" className={btn}>
+        <ExternalLink className="h-4 w-4 shrink-0" /> Realtor.com
+      </a>
       {showOriginal && (
         <a href={original!} target="_blank" rel="noreferrer" className={btn}>
           <ExternalLink className="h-4 w-4 shrink-0" /> <span className="truncate">{shortSource(source, host)}</span>
