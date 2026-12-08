@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ExternalLink, Heart, RotateCcw, Sparkles, Star, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ExternalLink, Heart, Info, RotateCcw, Sparkles, Star, X } from "lucide-react";
 import { useRoom } from "@/lib/room-store";
 import { useSwipeDeck } from "@/lib/swipe-store";
 import ListingPhoto from "@/components/ListingPhoto";
@@ -34,6 +34,7 @@ function CandidateCard({
   const start = useRef<{ x: number; y: number } | null>(null);
   const photos = listingPhotos(c);
   const [photo, setPhoto] = useState(0);
+  const [showInfo, setShowInfo] = useState(false);
 
   const out =
     flyOut === "right" ? "translate(140%, 0) rotate(20deg)" : flyOut === "left" ? "translate(-140%, 0) rotate(-20deg)" : flyOut === "up" ? "translate(0, -130%)" : null;
@@ -100,25 +101,46 @@ function CandidateCard({
         </span>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 bg-black/60 px-5 pb-5 pt-4 text-white backdrop-blur-[2px]">
-        <p className="text-[28px] font-bold leading-tight">{formatFullPrice(c.price)}</p>
-        <p className="text-[17px] font-semibold">{street(c.address)}</p>
-        <p className="text-[14px] text-white/80">
-          {c.city ?? c.area} · {statsLine(c)}
-        </p>
-        {c.match_reasons.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {c.match_reasons.map((r) => (
-              <span key={r} className="rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-medium">
-                {r}
-              </span>
-            ))}
+      <div
+        className={`absolute inset-x-0 bottom-0 px-4 pb-3 pt-10 text-white ${
+          showInfo ? "bg-black/75 pt-4 backdrop-blur-sm" : "bg-gradient-to-t from-black/80 via-black/50 to-transparent"
+        }`}
+      >
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[20px] font-bold leading-tight drop-shadow">{formatFullPrice(c.price)}</p>
+            <p className="truncate text-[13px] font-medium text-white/90 drop-shadow">
+              {street(c.address)} · {statsLine(c)}
+            </p>
           </div>
-        )}
-        {c.listing_url && (
-          <a href={c.listing_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex h-11 items-center gap-1.5 text-[14px] font-semibold text-white underline-offset-2">
-            <ExternalLink className="h-4 w-4" /> View listing{c.source ? ` on ${c.source}` : ""}
-          </a>
+          <button
+            aria-label={showInfo ? "Hide details" : "Show details"}
+            onClick={() => setShowInfo((v) => !v)}
+            className="-mb-1 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+          >
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full ${showInfo ? "bg-white text-gray-900" : "bg-white/25 text-white"}`}>
+              {showInfo ? <ChevronDown className="h-5 w-5" /> : <Info className="h-5 w-5" />}
+            </span>
+          </button>
+        </div>
+        {showInfo && (
+          <div className="mt-2">
+            <p className="text-[13px] text-white/80">{c.city ?? c.area}</p>
+            {c.match_reasons.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {c.match_reasons.map((r) => (
+                  <span key={r} className="rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-medium">
+                    {r}
+                  </span>
+                ))}
+              </div>
+            )}
+            {c.listing_url && (
+              <a href={c.listing_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex h-11 items-center gap-1.5 text-[14px] font-semibold text-white">
+                <ExternalLink className="h-4 w-4" /> View listing{c.source ? ` on ${c.source}` : ""}
+              </a>
+            )}
+          </div>
         )}
       </div>
     </div>
