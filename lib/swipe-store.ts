@@ -30,7 +30,7 @@ export function useSwipeDeck(room: string, person: Person, onPromoted?: () => vo
       supabase.from("swipe_candidates").select("*").eq("room", room).order("added_at", { ascending: false }),
       supabase.from("swipes").select("*").eq("room", room),
     ]);
-    if (c.data) setCandidates((c.data as SwipeCandidate[]).map((x) => ({ ...x, match_reasons: x.match_reasons ?? [] })));
+    if (c.data) setCandidates((c.data as SwipeCandidate[]).map((x) => ({ ...x, match_reasons: x.match_reasons ?? [], highlights: x.highlights ?? [] })));
     if (s.data) setSwipes(s.data as Swipe[]);
     setLoading(false);
   }, [supabase, room]);
@@ -43,7 +43,7 @@ export function useSwipeDeck(room: string, person: Person, onPromoted?: () => vo
         const id = (p.old as Partial<SwipeCandidate>).id;
         if (id) setCandidates((l) => l.filter((x) => x.id !== id));
       } else if (p.new.room === room) {
-        const row = { ...p.new, match_reasons: p.new.match_reasons ?? [] };
+        const row = { ...p.new, match_reasons: p.new.match_reasons ?? [], highlights: p.new.highlights ?? [] };
         setCandidates((l) => (l.some((x) => x.id === row.id) ? l.map((x) => (x.id === row.id ? row : x)) : [row, ...l]));
       }
     };
@@ -96,6 +96,10 @@ export function useSwipeDeck(room: string, person: Person, onPromoted?: () => vo
         sqft: c.sqft,
         photo_url: c.photo_url,
         photo_urls: c.photo_urls ?? [],
+        photo_labels: c.photo_labels ?? [],
+        highlights: c.highlights ?? [],
+        zillow_url: c.zillow_url ?? null,
+        realtor_url: c.realtor_url ?? null,
         added_by: person,
       });
       if (error) {

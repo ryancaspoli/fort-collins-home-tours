@@ -19,6 +19,10 @@ export interface Home {
   sqft: number | null;
   photo_url: string | null;
   photo_urls: string[];
+  photo_labels: string[];
+  highlights: string[];
+  zillow_url: string | null;
+  realtor_url: string | null;
   added_by: string | null;
   created_at: string;
   showing_status: ShowingStatus;
@@ -131,6 +135,10 @@ export interface SwipeCandidate {
   sqft: number | null;
   photo_url: string | null;
   photo_urls: string[];
+  photo_labels: string[];
+  highlights: string[];
+  zillow_url: string | null;
+  realtor_url: string | null;
   listing_url: string | null;
   source: string | null;
   match_reasons: string[];

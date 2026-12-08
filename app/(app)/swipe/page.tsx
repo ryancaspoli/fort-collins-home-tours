@@ -3,12 +3,15 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, ExternalLink, Heart, Info, RotateCcw, Sparkles, Star, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Heart, Info, RotateCcw, Sparkles, Star, Undo2, X } from "lucide-react";
 import { useRoom } from "@/lib/room-store";
 import { useSwipeDeck } from "@/lib/swipe-store";
 import ListingPhoto from "@/components/ListingPhoto";
 import PhotoDots from "@/components/PhotoDots";
-import { listingPhotos } from "@/lib/photos";
+import { activeRoom, labeledPhotos, listingPhotos, roomJumps } from "@/lib/photos";
+import RoomChips from "@/components/RoomChips";
+import Sheet from "@/components/Sheet";
+import ListingLinks from "@/components/ListingLinks";
 import { BUYERS, isBuyer, personInfo } from "@/lib/people";
 import { formatFullPrice, statsLine, street } from "@/lib/format";
 import { haptic } from "@/lib/ui";
@@ -32,7 +35,9 @@ function CandidateCard({
 }) {
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const start = useRef<{ x: number; y: number } | null>(null);
-  const photos = listingPhotos(c);
+  const labeled = labeledPhotos(c);
+  const photos = labeled.map((p) => p.url);
+  const rooms = roomJumps(labeled);
   const [photo, setPhoto] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
 
@@ -81,6 +86,7 @@ function CandidateCard({
     >
       <ListingPhoto src={photos[photo]} className="h-full w-full" />
       <PhotoDots count={photos.length} index={photo} />
+      <RoomChips rooms={rooms} active={activeRoom(labeled, photo)} onJump={setPhoto} className="absolute inset-x-3 top-6 z-10" />
       {/* Load the next photo early so flipping feels instant. */}
       {photos[photo + 1] && <link rel="preload" as="image" href={photos[photo + 1]} referrerPolicy="no-referrer" />}
 
@@ -95,7 +101,7 @@ function CandidateCard({
       </span>
 
       {otherVote && otherVote !== "left" && (
-        <span className="absolute left-4 top-6 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-gray-900 shadow" style={{ opacity: 1 - Math.max(likeO, nopeO) }}>
+        <span className="absolute left-4 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-gray-900 shadow" style={{ opacity: 1 - Math.max(likeO, nopeO), top: rooms.length > 1 ? 64 : 24 }}>
           {otherVote === "up" ? <Star className="h-4 w-4 fill-sunset text-sunset" /> : <Heart className="h-4 w-4 fill-brand text-brand" />}
           {otherName} {otherVote === "up" ? "super-liked" : "liked"} this
         </span>
@@ -126,6 +132,15 @@ function CandidateCard({
         {showInfo && (
           <div className="mt-2">
             <p className="text-[13px] text-white/80">{c.city ?? c.area}</p>
+            {(c.highlights ?? []).length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {c.highlights.map((h) => (
+                  <span key={h} className="inline-flex items-center gap-1 rounded-full bg-sunset/90 px-2.5 py-1 text-[12px] font-semibold">
+                    <Sparkles className="h-3.5 w-3.5" /> {h}
+                  </span>
+                ))}
+              </div>
+            )}
             {c.match_reasons.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {c.match_reasons.map((r) => (
@@ -135,11 +150,9 @@ function CandidateCard({
                 ))}
               </div>
             )}
-            {c.listing_url && (
-              <a href={c.listing_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex h-11 items-center gap-1.5 text-[14px] font-semibold text-white">
-                <ExternalLink className="h-4 w-4" /> View listing{c.source ? ` on ${c.source}` : ""}
-              </a>
-            )}
+            <div className="mt-3">
+              <ListingLinks address={c.address} zillow={c.zillow_url} realtor={c.realtor_url} original={c.listing_url} source={c.source} tone="dark" />
+            </div>
           </div>
         )}
       </div>
@@ -155,6 +168,8 @@ export default function SwipePage() {
   const [history, setHistory] = useState<string[]>([]);
   const [matched, setMatched] = useState<SwipeCandidate | null>(null);
   const busy = useRef(false);
+  const [showPassed, setShowPassed] = useState(false);
+  const [rescued, setRescued] = useState<string[]>([]);
 
   const other = BUYERS.find((b) => b !== person) ?? "Madison";
   const voteOf = (cid: string, voter: string) => swipes.find((s) => s.candidate_id === cid && s.voter === voter)?.direction ?? null;
@@ -165,8 +180,30 @@ export default function SwipePage() {
     const partnerLiked = new Set(swipes.filter((s) => s.voter !== person && s.direction !== "left").map((s) => s.candidate_id));
     return candidates
       .filter((c) => !mine.has(c.id))
-      .sort((a, b) => Number(partnerLiked.has(b.id)) - Number(partnerLiked.has(a.id)) || b.added_at.localeCompare(a.added_at));
+      .sort(
+        (a, b) =>
+          Number(rescued.includes(b.id)) - Number(rescued.includes(a.id)) ||
+          Number(partnerLiked.has(b.id)) - Number(partnerLiked.has(a.id)) ||
+          b.added_at.localeCompare(a.added_at),
+      );
+  }, [candidates, swipes, person, rescued]);
+
+  // Homes I passed on that aren't on the touring list, newest pass first.
+  const passed = useMemo(() => {
+    const mine = swipes.filter((s) => s.voter === person && s.direction === "left");
+    return mine
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((s) => candidates.find((c) => c.id === s.candidate_id))
+      .filter((c): c is SwipeCandidate => !!c && !c.home_id);
   }, [candidates, swipes, person]);
+
+  async function lookAgain(c: SwipeCandidate) {
+    haptic();
+    setRescued((r) => [c.id, ...r.filter((x) => x !== c.id)]);
+    setHistory((h) => h.filter((x) => x !== c.id));
+    await undo(c.id);
+    setShowPassed(false);
+  }
 
   const top = queue[0];
   const next = queue[1];
@@ -236,7 +273,14 @@ export default function SwipePage() {
       </div>
       <div className="flex items-baseline justify-between">
         <h1 className="text-[28px] font-bold tracking-tight">Discover</h1>
-        {queue.length > 0 && <span className="text-[13px] text-ios-gray">{queue.length} to go</span>}
+        <span className="flex items-center gap-3 text-[13px] text-ios-gray">
+          {queue.length > 0 && <span>{queue.length} to go</span>}
+          {passed.length > 0 && (
+            <button onClick={() => setShowPassed(true)} className="flex h-11 items-center gap-1 font-semibold text-brand">
+              <Undo2 className="h-4 w-4" /> Passed ({passed.length})
+            </button>
+          )}
+        </span>
       </div>
       <p className="mb-3 text-[13px] text-ios-gray">Tap the photo to see more. Right to like, left to pass, up to super-like. Both like it, or one super-like, and it&apos;s on the list.</p>
 
@@ -300,6 +344,25 @@ export default function SwipePage() {
           </div>
         </div>
       )}
+      <Sheet open={showPassed} onClose={() => setShowPassed(false)} title="Homes you passed on">
+        <p className="mb-3 text-[14px] text-ios-gray">Changed your mind? Tap Look again to put a home back on top of your deck.</p>
+        <ul className="space-y-2 pb-4">
+          {passed.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-white p-2 shadow-sm">
+              <ListingPhoto src={listingPhotos(c)[0]} className="h-16 w-20 shrink-0 rounded-xl" iconClassName="h-6 w-6" lazy />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">{street(c.address)}</span>
+                <span className="block truncate text-[12px] text-ios-gray">
+                  {formatFullPrice(c.price)} · {statsLine(c)}
+                </span>
+              </span>
+              <button onClick={() => lookAgain(c)} className="pressable h-11 shrink-0 rounded-xl bg-brand px-3 text-[14px] font-semibold text-white">
+                Look again
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
     </main>
   );
 }

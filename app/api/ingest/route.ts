@@ -21,6 +21,10 @@ interface CandidateIn {
   sqft?: unknown;
   photo_url?: unknown;
   photo_urls?: unknown;
+  photo_labels?: unknown;
+  highlights?: unknown;
+  zillow_url?: unknown;
+  realtor_url?: unknown;
   listing_url?: unknown;
   source?: unknown;
   match_reasons?: unknown;
@@ -36,11 +40,37 @@ const url = (v: unknown) => {
   return s && /^https:\/\//i.test(s) ? s : null;
 };
 
-// Main photo first, then the rest; https only, no repeats, at most 15.
-function photoList(c: CandidateIn): string[] {
-  const list = [c.photo_url, ...(Array.isArray(c.photo_urls) ? c.photo_urls : [])].map(url).filter((u): u is string => !!u);
-  return Array.from(new Set(list)).slice(0, 15);
+// Photos in order with their room labels; https only, no repeats, at most 15.
+// photo_labels lines up with photo_urls. A photo_url not in photo_urls goes first, unlabeled.
+function photoList(c: CandidateIn): { urls: string[]; labels: string[] } {
+  const urls = Array.isArray(c.photo_urls) ? c.photo_urls : [];
+  const labels = Array.isArray(c.photo_labels) ? c.photo_labels : [];
+  const pairs: [unknown, unknown][] = urls.map((u, i) => [u, labels[i]]);
+  if (c.photo_url && !urls.includes(c.photo_url)) pairs.unshift([c.photo_url, null]);
+  const out = { urls: [] as string[], labels: [] as string[] };
+  for (const [u, l] of pairs) {
+    const good = url(u);
+    if (!good || out.urls.includes(good) || out.urls.length >= 15) continue;
+    out.urls.push(good);
+    out.labels.push(str(l, 40) ?? "");
+  }
+  return out;
 }
+
+// Only accept links that really point at that site.
+const siteUrl = (v: unknown, domain: string) => {
+  const s = url(v);
+  if (!s) return null;
+  try {
+    const host = new URL(s).hostname.toLowerCase();
+    return host === domain || host.endsWith(`.${domain}`) ? s : null;
+  } catch {
+    return null;
+  }
+};
+
+const tags = (v: unknown, max: number) =>
+  Array.isArray(v) ? v.map((r) => str(r, 80)).filter((r): r is string => !!r).slice(0, max) : [];
 
 function authorized(req: Request) {
   const secret = process.env.INGEST_SECRET;
@@ -79,7 +109,7 @@ export async function POST(req: Request) {
 
   const rows = [];
   const skipped: string[] = [];
-  const photoUpdates: { address: string; photo_url: string; photo_urls: string[] }[] = [];
+  const photoUpdates: { address: string; photo_url: string; photo_urls: string[]; photo_labels: string[]; highlights: string[]; zillow_url: string | null; realtor_url: string | null }[] = [];
   for (const c of body.candidates as CandidateIn[]) {
     const address = str(c.address, 200);
     if (!address) {
@@ -89,8 +119,16 @@ export async function POST(req: Request) {
     const photos = photoList(c);
     if (seen.has(address.toLowerCase())) {
       // Already in the deck: just refresh its photos if new ones were sent.
-      if (photos.length && existingAddr.has(address.toLowerCase())) {
-        photoUpdates.push({ address: existingAddr.get(address.toLowerCase())!, photo_url: photos[0], photo_urls: photos });
+      if (photos.urls.length && existingAddr.has(address.toLowerCase())) {
+        photoUpdates.push({
+          address: existingAddr.get(address.toLowerCase())!,
+          photo_url: photos.urls[0],
+          photo_urls: photos.urls,
+          photo_labels: photos.labels,
+          highlights: tags(c.highlights, 6),
+          zillow_url: siteUrl(c.zillow_url, "zillow.com"),
+          realtor_url: siteUrl(c.realtor_url, "realtor.com"),
+        });
       } else skipped.push(address);
       continue;
     }
@@ -106,11 +144,15 @@ export async function POST(req: Request) {
       beds: num(c.beds),
       baths: num(c.baths),
       sqft: num(c.sqft) != null ? Math.round(num(c.sqft)!) : null,
-      photo_url: photos[0] ?? null,
-      photo_urls: photos,
+      photo_url: photos.urls[0] ?? null,
+      photo_urls: photos.urls,
+      photo_labels: photos.labels,
+      highlights: tags(c.highlights, 6),
+      zillow_url: siteUrl(c.zillow_url, "zillow.com"),
+      realtor_url: siteUrl(c.realtor_url, "realtor.com"),
       listing_url: listing,
       source: str(c.source, 40) ?? (listing ? sourceFor(listing) : null),
-      match_reasons: Array.isArray(c.match_reasons) ? c.match_reasons.map((r) => str(r, 80)).filter(Boolean).slice(0, 8) : [],
+      match_reasons: tags(c.match_reasons, 8),
     });
   }
 
@@ -122,7 +164,7 @@ export async function POST(req: Request) {
   for (const u of photoUpdates) {
     const { error } = await supabase
       .from("swipe_candidates")
-      .update({ photo_url: u.photo_url, photo_urls: u.photo_urls })
+      .update({ photo_url: u.photo_url, photo_urls: u.photo_urls, photo_labels: u.photo_labels, highlights: u.highlights, ...(u.zillow_url ? { zillow_url: u.zillow_url } : {}), ...(u.realtor_url ? { realtor_url: u.realtor_url } : {}) })
       .eq("room", room)
       .eq("address", u.address);
     if (!error) photosUpdated++;

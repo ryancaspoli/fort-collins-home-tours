@@ -215,6 +215,16 @@ end $$;
 alter table public.swipe_candidates add column if not exists photo_urls text[] not null default '{}';
 alter table public.homes            add column if not exists photo_urls text[] not null default '{}';
 
+-- v5: a room label for each photo ("Kitchen", "Backyard"...) and highlights spotted in the photos.
+alter table public.swipe_candidates add column if not exists photo_labels text[] not null default '{}';
+alter table public.homes            add column if not exists photo_labels text[] not null default '{}';
+alter table public.swipe_candidates add column if not exists highlights   text[] not null default '{}';
+alter table public.homes            add column if not exists highlights   text[] not null default '{}';
+alter table public.swipe_candidates add column if not exists zillow_url   text;
+alter table public.homes            add column if not exists zillow_url   text;
+alter table public.swipe_candidates add column if not exists realtor_url  text;
+alter table public.homes            add column if not exists realtor_url  text;
+
 -- Newer Supabase projects don't grant table access to the API roles by default.
 -- Without this the app shows "permission denied for table rooms".
 grant usage on schema public to anon, authenticated;
