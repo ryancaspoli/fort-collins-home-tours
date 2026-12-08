@@ -1,0 +1,278 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ExternalLink, Heart, House, RotateCcw, Sparkles, Star, X } from "lucide-react";
+import { useRoom } from "@/lib/room-store";
+import { useSwipeDeck } from "@/lib/swipe-store";
+import { BUYERS, isBuyer, personInfo } from "@/lib/people";
+import { formatFullPrice, statsLine, street } from "@/lib/format";
+import { haptic } from "@/lib/ui";
+import type { SwipeCandidate, SwipeDirection } from "@/lib/types";
+
+const THRESHOLD_X = 110;
+const THRESHOLD_UP = 120;
+
+function CandidateCard({
+  c,
+  otherVote,
+  otherName,
+  onSwipe,
+  flyOut,
+}: {
+  c: SwipeCandidate;
+  otherVote: SwipeDirection | null;
+  otherName: string;
+  onSwipe: (d: SwipeDirection) => void;
+  flyOut: SwipeDirection | null;
+}) {
+  const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
+  const start = useRef<{ x: number; y: number } | null>(null);
+
+  const out =
+    flyOut === "right" ? "translate(140%, 0) rotate(20deg)" : flyOut === "left" ? "translate(-140%, 0) rotate(-20deg)" : flyOut === "up" ? "translate(0, -130%)" : null;
+  const transform = out ?? `translate(${drag.x}px, ${Math.min(drag.y, 40)}px) rotate(${drag.x / 18}deg)`;
+
+  const likeO = Math.max(0, Math.min(1, drag.x / THRESHOLD_X));
+  const nopeO = Math.max(0, Math.min(1, -drag.x / THRESHOLD_X));
+  const superO = Math.max(0, Math.min(1, -drag.y / THRESHOLD_UP)) * (Math.abs(drag.x) < 60 ? 1 : 0);
+
+  return (
+    <div
+      className={`absolute inset-0 touch-none select-none overflow-hidden rounded-[28px] bg-gray-900 shadow-xl ${drag.active ? "" : "transition-transform duration-300 ease-out"}`}
+      style={{ transform }}
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest("a,button")) return;
+        start.current = { x: e.clientX, y: e.clientY };
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        setDrag({ x: 0, y: 0, active: true });
+      }}
+      onPointerMove={(e) => {
+        if (!start.current) return;
+        setDrag({ x: e.clientX - start.current.x, y: e.clientY - start.current.y, active: true });
+      }}
+      onPointerUp={() => {
+        if (!start.current) return;
+        start.current = null;
+        const { x, y } = drag;
+        setDrag({ x: 0, y: 0, active: false });
+        if (y < -THRESHOLD_UP && Math.abs(x) < THRESHOLD_X) onSwipe("up");
+        else if (x > THRESHOLD_X) onSwipe("right");
+        else if (x < -THRESHOLD_X) onSwipe("left");
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        setDrag({ x: 0, y: 0, active: false });
+      }}
+    >
+      {c.photo_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={c.photo_url} alt="" draggable={false} className="h-full w-full object-cover" />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-gray-200">
+          <House className="h-20 w-20 text-gray-400" />
+        </div>
+      )}
+
+      <span className="absolute left-5 top-6 -rotate-12 rounded-xl border-4 border-emerald-400 px-3 py-1 text-[28px] font-black tracking-wider text-emerald-400" style={{ opacity: likeO }}>
+        LIKE
+      </span>
+      <span className="absolute right-5 top-6 rotate-12 rounded-xl border-4 border-red-400 px-3 py-1 text-[28px] font-black tracking-wider text-red-400" style={{ opacity: nopeO }}>
+        PASS
+      </span>
+      <span className="absolute inset-x-0 bottom-1/2 mx-auto w-max rounded-xl border-4 border-orange-300 px-3 py-1 text-[28px] font-black tracking-wider text-orange-300" style={{ opacity: superO }}>
+        SUPER LIKE
+      </span>
+
+      {otherVote && otherVote !== "left" && (
+        <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-gray-900 shadow" style={{ opacity: 1 - Math.max(likeO, nopeO) }}>
+          {otherVote === "up" ? <Star className="h-4 w-4 fill-sunset text-sunset" /> : <Heart className="h-4 w-4 fill-brand text-brand" />}
+          {otherName} {otherVote === "up" ? "super-liked" : "liked"} this
+        </span>
+      )}
+
+      <div className="absolute inset-x-0 bottom-0 bg-black/60 px-5 pb-5 pt-4 text-white backdrop-blur-[2px]">
+        <p className="text-[28px] font-bold leading-tight">{formatFullPrice(c.price)}</p>
+        <p className="text-[17px] font-semibold">{street(c.address)}</p>
+        <p className="text-[14px] text-white/80">
+          {c.city ?? c.area} · {statsLine(c)}
+        </p>
+        {c.match_reasons.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {c.match_reasons.map((r) => (
+              <span key={r} className="rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-medium">
+                {r}
+              </span>
+            ))}
+          </div>
+        )}
+        {c.listing_url && (
+          <a href={c.listing_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex h-11 items-center gap-1.5 text-[14px] font-semibold text-white underline-offset-2">
+            <ExternalLink className="h-4 w-4" /> View listing{c.source ? ` on ${c.source}` : ""}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function SwipePage() {
+  const router = useRouter();
+  const { room, person, refresh } = useRoom();
+  const { candidates, swipes, loading, swipe, undo } = useSwipeDeck(room, person, refresh);
+  const [flyOut, setFlyOut] = useState<SwipeDirection | null>(null);
+  const [history, setHistory] = useState<string[]>([]);
+  const [matched, setMatched] = useState<SwipeCandidate | null>(null);
+  const busy = useRef(false);
+
+  const other = BUYERS.find((b) => b !== person) ?? "Madison";
+  const voteOf = (cid: string, voter: string) => swipes.find((s) => s.candidate_id === cid && s.voter === voter)?.direction ?? null;
+
+  // My queue: homes I haven't swiped yet. Ones my partner liked come first.
+  const queue = useMemo(() => {
+    const mine = new Set(swipes.filter((s) => s.voter === person).map((s) => s.candidate_id));
+    const partnerLiked = new Set(swipes.filter((s) => s.voter !== person && s.direction !== "left").map((s) => s.candidate_id));
+    return candidates
+      .filter((c) => !mine.has(c.id))
+      .sort((a, b) => Number(partnerLiked.has(b.id)) - Number(partnerLiked.has(a.id)) || b.added_at.localeCompare(a.added_at));
+  }, [candidates, swipes, person]);
+
+  const top = queue[0];
+  const next = queue[1];
+  const matches = candidates.filter((c) => c.home_id).length;
+
+  async function decide(d: SwipeDirection) {
+    if (!top || busy.current) return;
+    busy.current = true;
+    haptic();
+    setFlyOut(d);
+    const c = top;
+    await new Promise((r) => setTimeout(r, 260));
+    setFlyOut(null);
+    setHistory((h) => [...h, c.id]);
+    busy.current = false;
+    const isMatch = await swipe(c.id, d);
+    if (isMatch) setMatched(c);
+  }
+
+  async function undoLast() {
+    const last = history[history.length - 1];
+    if (!last) return;
+    setHistory((h) => h.slice(0, -1));
+    await undo(last);
+  }
+
+  // The realtor doesn't swipe; show where things stand instead.
+  if (!isBuyer(person)) {
+    return (
+      <main className="px-4 pt-safe">
+        <button onClick={() => router.back()} className="-ml-2 flex h-11 items-center pt-2 text-[17px] text-brand">
+          <ChevronLeft className="h-7 w-7" /> Back
+        </button>
+        <h1 className="text-[34px] font-bold tracking-tight">Discover</h1>
+        <p className="mb-4 text-[15px] text-ios-gray">Ryan and Madison swipe on these. Matches go straight to the touring list.</p>
+        <ul className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          {candidates.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 border-b border-ios-separator px-4 py-3 last:border-0">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-medium">{street(c.address)}</span>
+                <span className="block text-[12px] text-ios-gray">{formatFullPrice(c.price)} · {statsLine(c)}</span>
+              </span>
+              {BUYERS.map((b) => {
+                const v = voteOf(c.id, b);
+                return (
+                  <span key={b} className={`flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-bold text-white ${personInfo(b).color}`} title={`${b}: ${v ?? "not yet"}`}>
+                    {v === "right" ? "♥" : v === "up" ? "★" : v === "left" ? "✕" : b[0]}
+                  </span>
+                );
+              })}
+            </li>
+          ))}
+        </ul>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex h-[calc(100dvh-env(safe-area-inset-bottom)-64px)] flex-col px-4 pt-safe">
+      <div className="flex items-center justify-between pt-2">
+        <button onClick={() => router.back()} className="-ml-2 flex h-11 items-center text-[17px] text-brand">
+          <ChevronLeft className="h-7 w-7" /> Back
+        </button>
+        <Link href="/trip" className="flex h-11 items-center gap-1 text-[15px] font-medium text-brand">
+          <Heart className="h-4 w-4 fill-brand" /> {matches} on touring list
+        </Link>
+      </div>
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-[28px] font-bold tracking-tight">Discover</h1>
+        {queue.length > 0 && <span className="text-[13px] text-ios-gray">{queue.length} to go</span>}
+      </div>
+      <p className="mb-3 text-[13px] text-ios-gray">Right to like, left to pass, up to super-like. Both like it, or one super-like, and it&apos;s on the list.</p>
+
+      <div className="relative flex-1">
+        {loading ? (
+          <div className="absolute inset-0 animate-pulse rounded-[28px] bg-gray-200" />
+        ) : top ? (
+          <>
+            {next && (
+              <div className="absolute inset-0 scale-[0.95] overflow-hidden rounded-[28px] bg-gray-300 opacity-80">
+                {next.photo_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={next.photo_url} alt="" className="h-full w-full object-cover" />
+                )}
+              </div>
+            )}
+            <CandidateCard key={top.id} c={top} otherVote={voteOf(top.id, other)} otherName={other} onSwipe={decide} flyOut={flyOut} />
+          </>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center rounded-[28px] bg-white px-8 text-center shadow-sm">
+            <Sparkles className="h-10 w-10 text-sunset" />
+            <p className="mt-3 text-[20px] font-bold">You&apos;re all caught up</p>
+            <p className="mt-1 text-[15px] text-ios-gray">
+              {candidates.length === 0 ? "New homes like your favorites will show up here." : `${matches} home${matches === 1 ? "" : "s"} made the touring list so far.`}
+            </p>
+            {matches > 0 && (
+              <Link href="/trip" className="pressable mt-4 inline-flex h-12 items-center rounded-2xl bg-brand px-5 font-semibold text-white">
+                See the touring list
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-center gap-4 py-4">
+        <button onClick={undoLast} disabled={!history.length} aria-label="Undo last swipe" className="pressable flex h-12 w-12 items-center justify-center rounded-full bg-white text-gray-500 shadow-md disabled:opacity-30">
+          <RotateCcw className="h-5 w-5" />
+        </button>
+        <button onClick={() => decide("left")} disabled={!top} aria-label="Pass" className="pressable flex h-16 w-16 items-center justify-center rounded-full bg-white text-ios-red shadow-md disabled:opacity-30">
+          <X className="h-8 w-8" strokeWidth={3} />
+        </button>
+        <button onClick={() => decide("up")} disabled={!top} aria-label="Super-like" className="pressable flex h-14 w-14 items-center justify-center rounded-full bg-white text-sunset shadow-md disabled:opacity-30">
+          <Star className="h-7 w-7 fill-sunset" />
+        </button>
+        <button onClick={() => decide("right")} disabled={!top} aria-label="Like" className="pressable flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-md disabled:opacity-30">
+          <Heart className="h-8 w-8 fill-white" />
+        </button>
+      </div>
+
+      {matched && (
+        <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-brand/95 px-8 text-center text-white">
+          <div>
+            <Heart className="mx-auto h-16 w-16 fill-sunset text-sunset" />
+            <p className="mt-4 text-[34px] font-bold">It&apos;s a match!</p>
+            <p className="mt-2 text-[17px] text-white/90">{street(matched.address)} is on your touring list as a Must-See.</p>
+            <div className="mt-8 flex flex-col gap-3">
+              <button onClick={() => setMatched(null)} className="pressable h-14 rounded-2xl bg-white text-[17px] font-semibold text-brand">
+                Keep swiping
+              </button>
+              <Link href="/trip" className="flex h-12 items-center justify-center text-[17px] font-medium text-white">
+                Schedule it on the Trip tab
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

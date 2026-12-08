@@ -12,6 +12,7 @@ A phone-friendly app for Ryan, Madison and their realtor to plan house tours in 
 - **Tour mode:** tap **Start tour** on a day. It shows the next stop with big Navigate buttons. When you finish a showing, tap **Done here, rate it** for a quick scorecard (kitchen, yard, garage, layout), photos and notes.
 - **Must-haves:** set the list on the Me tab (beds, price, size, plus things like a 3-car garage). Each home shows how many it meets.
 - **Compare:** on the Homes tab, tap **Compare**, pick 2 or 3 homes, and see them side by side with the best value in each row highlighted.
+- **Discover (swipe):** homes like your favorites appear as cards. Each of you swipes right to like, left to pass, or up to super-like. If you both like a home, or either of you super-likes it, it goes on the touring list as a Must-See.
 - **Activity:** the bell shows what everyone else changed, like new ratings and confirmed showings.
 - **Live:** every change shows up on all three phones right away.
 - **No accounts:** everyone enters the same room code, then taps their name. The phone remembers it.
@@ -66,6 +67,36 @@ If you ever change the environment variables in Vercel, go to **Deployments**, t
 - **Free map services:** addresses are placed on the map with the US Census geocoder (OpenStreetMap as a backup), drive times come from the public OSRM router, and map tiles come from OpenStreetMap. None need keys. They're shared community services, so drive times can occasionally be slow or unavailable.
 - **Photos** are stored in a public Supabase storage bucket. Anyone with a photo's exact link could open it, so don't photograph anything private.
 - **Supabase free tier** pauses a project after a week with no activity. If the app says it can't load, open Supabase and click **Restore project**.
+
+## Adding homes to the swipe deck
+
+A home search (or anything else) can add candidate homes with one request. First, in Vercel, add an environment variable `INGEST_SECRET` set to a long random password, then redeploy.
+
+```http
+POST https://YOUR-APP.vercel.app/api/ingest
+Authorization: Bearer YOUR_INGEST_SECRET
+Content-Type: application/json
+
+{
+  "room": "CASPOLI-FOCO27",
+  "candidates": [
+    {
+      "address": "2810 Example Ln, Windsor, CO 80550",
+      "city": "Windsor",
+      "price": 715000,
+      "beds": 5,
+      "baths": 4,
+      "sqft": 3900,
+      "photo_url": "https://...",
+      "listing_url": "https://www.redfin.com/...",
+      "source": "Redfin",
+      "match_reasons": ["Vaulted ceilings", "Floor-to-ceiling windows"]
+    }
+  ]
+}
+```
+
+Only `room` and `address` are required. Links must start with `https://`. You can send up to 200 at a time, and a home already in the room (same address) is skipped, so it's safe to resend. The reply looks like `{"added": 3, "skipped": 1, "skipped_addresses": [...]}`.
 
 ## For developers
 

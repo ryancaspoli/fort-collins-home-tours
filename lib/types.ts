@@ -115,3 +115,31 @@ export interface Activity {
   home_id: string | null;
   created_at: string;
 }
+
+export type SwipeDirection = "left" | "right" | "up";
+
+export interface SwipeCandidate {
+  id: string;
+  room: string;
+  address: string;
+  city: string | null;
+  area: Area;
+  price: number | null;
+  beds: number | null;
+  baths: number | null;
+  sqft: number | null;
+  photo_url: string | null;
+  listing_url: string | null;
+  source: string | null;
+  match_reasons: string[];
+  added_at: string;
+  home_id: string | null;
+}
+
+export interface Swipe {
+  room: string;
+  candidate_id: string;
+  voter: "Ryan" | "Madison";
+  direction: SwipeDirection;
+  created_at: string;
+}

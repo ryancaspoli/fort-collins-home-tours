@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownUp, Columns3, Hand } from "lucide-react";
+import { ArrowDownUp, ChevronRight, Columns3, Hand, Sparkles } from "lucide-react";
+import { useSwipeDeck } from "@/lib/swipe-store";
 import { useRoom } from "@/lib/room-store";
 import { isBuyer } from "@/lib/people";
 import type { Area, Home } from "@/lib/types";
@@ -16,7 +17,9 @@ type Sort = "newest" | "price" | "beds";
 const SORT_LABEL: Record<Sort, string> = { newest: "Newest", price: "Price", beds: "Beds" };
 
 export default function HomesPage() {
-  const { homes, person, ratingOf, loading, compareIds, setCompareIds } = useRoom();
+  const { homes, person, ratingOf, loading, compareIds, setCompareIds, room, refresh } = useRoom();
+  const deck = useSwipeDeck(room, person, refresh);
+  const toSwipe = deck.candidates.filter((c) => !deck.swipes.some((s) => s.candidate_id === c.id && s.voter === person)).length;
   const buyer = isBuyer(person);
   const [filter, setFilter] = useState<Filter>("all");
   const [area, setArea] = useState<Area | "All">("All");
@@ -120,6 +123,17 @@ export default function HomesPage() {
           ))}
         </div>
       </div>
+
+      {deck.candidates.length > 0 && (
+        <Link href="/swipe" className="pressable mb-3 flex items-center gap-3 rounded-2xl bg-brand p-3 pl-4 text-white shadow-sm">
+          <Sparkles className="h-6 w-6 shrink-0 text-sunset" />
+          <span className="flex-1">
+            <span className="block text-[16px] font-semibold">{isBuyer(person) ? (toSwipe ? `${toSwipe} new homes to swipe` : "All caught up on new homes") : "Homes like your favorites"}</span>
+            <span className="block text-[13px] text-white/80">Picked to match what you two love</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0" />
+        </Link>
+      )}
 
       {!hintHidden && homes.length > 0 && (
         <button

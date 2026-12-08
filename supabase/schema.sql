@@ -158,3 +158,55 @@ drop policy if exists "photos delete" on storage.objects;
 create policy "photos upload" on storage.objects for insert to anon, authenticated with check (bucket_id = 'photos');
 create policy "photos read"   on storage.objects for select to anon, authenticated using (bucket_id = 'photos');
 create policy "photos delete" on storage.objects for delete to anon, authenticated using (bucket_id = 'photos');
+
+-- v3: swipe deck. Candidate homes (found by a search) that Ryan and Madison swipe on.
+create table if not exists public.swipe_candidates (
+  id             uuid primary key default gen_random_uuid(),
+  room           text not null references public.rooms(code) on delete cascade,
+  address        text not null,
+  city           text,
+  area           text not null default 'Other' check (area in ('Fort Collins', 'Windsor', 'Other')),
+  price          integer,
+  beds           numeric,
+  baths          numeric,
+  sqft           integer,
+  photo_url      text,
+  listing_url    text,
+  source         text,
+  match_reasons  text[] not null default '{}',
+  added_at       timestamptz not null default now(),
+  home_id        uuid references public.homes(id) on delete set null  -- set once it's on the touring list
+);
+create unique index if not exists swipe_candidates_room_address_idx on public.swipe_candidates(room, lower(address));
+
+create table if not exists public.swipes (
+  room          text not null references public.rooms(code) on delete cascade,
+  candidate_id  uuid not null references public.swipe_candidates(id) on delete cascade,
+  voter         text not null check (voter in ('Ryan', 'Madison')),
+  direction     text not null check (direction in ('left', 'right', 'up')),
+  created_at    timestamptz not null default now(),
+  primary key (candidate_id, voter)
+);
+create index if not exists swipes_room_idx on public.swipes(room);
+
+alter table public.swipe_candidates replica identity full;
+alter table public.swipes           replica identity full;
+alter table public.swipe_candidates enable row level security;
+alter table public.swipes           enable row level security;
+drop policy if exists "room access" on public.swipe_candidates;
+drop policy if exists "room access" on public.swipes;
+create policy "room access" on public.swipe_candidates for all to anon, authenticated using (true) with check (true);
+create policy "room access" on public.swipes           for all to anon, authenticated using (true) with check (true);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['swipe_candidates', 'swipes'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
