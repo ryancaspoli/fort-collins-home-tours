@@ -211,6 +211,10 @@ begin
   end loop;
 end $$;
 
+-- v4: several listing photos per home, for flipping through on cards and home pages.
+alter table public.swipe_candidates add column if not exists photo_urls text[] not null default '{}';
+alter table public.homes            add column if not exists photo_urls text[] not null default '{}';
+
 -- Newer Supabase projects don't grant table access to the API roles by default.
 -- Without this the app shows "permission denied for table rooms".
 grant usage on schema public to anon, authenticated;

@@ -18,6 +18,7 @@ export interface Home {
   baths: number | null;
   sqft: number | null;
   photo_url: string | null;
+  photo_urls: string[];
   added_by: string | null;
   created_at: string;
   showing_status: ShowingStatus;
@@ -129,6 +130,7 @@ export interface SwipeCandidate {
   baths: number | null;
   sqft: number | null;
   photo_url: string | null;
+  photo_urls: string[];
   listing_url: string | null;
   source: string | null;
   match_reasons: string[];
