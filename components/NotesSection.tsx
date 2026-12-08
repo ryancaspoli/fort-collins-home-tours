@@ -101,7 +101,7 @@ export default function NotesSection({ homeId }: { homeId: string }) {
             onClick={post}
             disabled={!body.trim() || busy}
             aria-label="Post note"
-            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ios-blue text-white disabled:opacity-30"
+            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:opacity-30"
           >
             <Send className="h-4 w-4" />
           </button>

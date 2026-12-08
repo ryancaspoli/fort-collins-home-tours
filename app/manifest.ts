@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: BRAND.shortName,
     start_url: "/homes",
     display: "standalone",
-    background_color: "#f2f2f7",
+    background_color: "#f4f1ea",
     theme_color: "#1D4A3A",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },

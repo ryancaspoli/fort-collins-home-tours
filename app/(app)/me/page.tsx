@@ -8,6 +8,7 @@ import { PEOPLE } from "@/lib/people";
 import { clearSession, saveSession } from "@/lib/session";
 import type { Person } from "@/lib/types";
 import LiveDot from "@/components/LiveDot";
+import CriteriaEditor from "@/components/CriteriaEditor";
 import { BRAND } from "@/lib/brand";
 import BrandBar from "@/components/BrandBar";
 
@@ -57,7 +58,7 @@ export default function MePage() {
         <p className="mt-1 text-[13px] text-ios-gray">
           {homes.length} homes · you&apos;ve rated {rated}
         </p>
-        <button onClick={share} className="pressable mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ios-blue font-semibold text-white">
+        <button onClick={share} className="pressable mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white">
           {copied ? <Check className="h-5 w-5" /> : <Share className="h-5 w-5" />}
           {copied ? "Invite copied" : "Invite Madison or your realtor"}
         </button>
@@ -67,11 +68,14 @@ export default function MePage() {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           }}
-          className="mt-1 flex h-11 w-full items-center justify-center gap-2 text-[15px] text-ios-blue"
+          className="mt-1 flex h-11 w-full items-center justify-center gap-2 text-[15px] text-brand"
         >
           <Copy className="h-4 w-4" /> Copy link
         </button>
       </section>
+
+      <h2 className="mb-2 mt-6 px-1 text-[13px] font-semibold uppercase tracking-wide text-ios-gray">Must-haves</h2>
+      <CriteriaEditor />
 
       <h2 className="mb-2 mt-6 px-1 text-[13px] font-semibold uppercase tracking-wide text-ios-gray">Switch person on this phone</h2>
       <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
@@ -83,7 +87,7 @@ export default function MePage() {
           >
             <span className="text-2xl">{p.emoji}</span>
             <span className="flex-1 text-[17px]">{p.name}</span>
-            {p.name === person && <Check className="h-5 w-5 text-ios-blue" />}
+            {p.name === person && <Check className="h-5 w-5 text-brand" />}
           </button>
         ))}
       </section>

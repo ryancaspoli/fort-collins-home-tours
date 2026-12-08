@@ -13,7 +13,7 @@ export default function DayPicker({ value, onChange }: { value: string | null; o
           <button
             key={d.date}
             onClick={() => onChange(on ? null : d.date)}
-            className={`pressable flex h-16 flex-col items-center justify-center rounded-2xl ${on ? "bg-ios-blue text-white shadow-md" : "bg-gray-100 text-gray-800"}`}
+            className={`pressable flex h-16 flex-col items-center justify-center rounded-2xl ${on ? "bg-brand text-white shadow-md" : "bg-gray-100 text-gray-800"}`}
           >
             <span className="text-[12px] font-semibold uppercase opacity-80">{d.short}</span>
             <span className="text-[20px] font-bold leading-none">{d.date.slice(-2).replace(/^0/, "")}</span>

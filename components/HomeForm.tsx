@@ -64,7 +64,7 @@ export default function HomeForm({
 
   return (
     <form onSubmit={save} className="space-y-5">
-      {notice && <p className="rounded-xl bg-blue-50 px-4 py-3 text-[14px] text-blue-800">{notice}</p>}
+      {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-[14px] text-emerald-900">{notice}</p>}
 
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -157,7 +157,7 @@ export default function HomeForm({
 
       <button
         disabled={!canSave}
-        className="pressable flex h-14 w-full items-center justify-center rounded-2xl bg-ios-blue text-[17px] font-semibold text-white disabled:opacity-40"
+        className="pressable flex h-14 w-full items-center justify-center rounded-2xl bg-brand text-[17px] font-semibold text-white disabled:opacity-40"
       >
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}
       </button>

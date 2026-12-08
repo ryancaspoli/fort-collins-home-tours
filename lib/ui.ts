@@ -10,7 +10,7 @@ export const ratingInfo = (r: Rating) => RATINGS.find((x) => x.value === r)!;
 
 export const STATUSES: { value: ShowingStatus; label: string; soft: string; dot: string }[] = [
   { value: "none", label: "Not requested", soft: "bg-gray-100 text-gray-600", dot: "bg-gray-300" },
-  { value: "requested", label: "Requested", soft: "bg-blue-100 text-blue-700", dot: "bg-ios-blue" },
+  { value: "requested", label: "Requested", soft: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
   { value: "confirmed", label: "Confirmed", soft: "bg-green-100 text-green-800", dot: "bg-ios-green" },
   { value: "unavailable", label: "Unavailable", soft: "bg-red-100 text-red-700", dot: "bg-ios-red" },
 ];

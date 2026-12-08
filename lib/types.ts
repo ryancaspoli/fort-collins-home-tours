@@ -23,6 +23,11 @@ export interface Home {
   showing_status: ShowingStatus;
   showing_time: string | null;
   tour_day: string | null;
+  lat: number | null;
+  lng: number | null;
+  tour_order: number | null;
+  visited_at: string | null;
+  features: string[];
 }
 
 export type HomeInput = Pick<
@@ -63,4 +68,50 @@ export interface ListingPreview {
   photo_url: string | null;
   /** true when we could read the listing page itself, not just the link text */
   fetched: boolean;
+}
+
+export interface Criteria {
+  minBeds: number | null;
+  maxPrice: number | null;
+  minSqft: number | null;
+  /** Things you check off by hand for each home, e.g. "3-car garage" */
+  features: string[];
+}
+
+export const DEFAULT_CRITERIA: Criteria = {
+  minBeds: 5,
+  maxPrice: null,
+  minSqft: null,
+  features: ["3-car garage", "Basement", "Big yard", "Move-in ready"],
+};
+
+export type ScoreKey = "kitchen" | "yard" | "garage" | "layout";
+
+export interface Scorecard {
+  room: string;
+  home_id: string;
+  person: Person;
+  kitchen: number | null;
+  yard: number | null;
+  garage: number | null;
+  layout: number | null;
+  updated_at: string;
+}
+
+export interface Photo {
+  id: string;
+  room: string;
+  home_id: string;
+  author: Person;
+  path: string;
+  created_at: string;
+}
+
+export interface Activity {
+  id: string;
+  room: string;
+  actor: Person;
+  message: string;
+  home_id: string | null;
+  created_at: string;
 }

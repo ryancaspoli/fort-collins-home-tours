@@ -7,6 +7,12 @@ A phone-friendly app for Ryan, Madison and their realtor to plan house tours in 
 - **Notes** are shared by default. Mark one "Only me" to keep it private, or tag it as a Highlight or Dealbreaker.
 - **Showings:** the realtor marks each home Requested, Confirmed (with a time) or Unavailable.
 - **Trip:** press and hold a home and drag it onto a day, or tap the calendar icon. Each day is grouped by area with an **Open route** button for Google Maps.
+- **Map:** every home as a pin colored by your ratings. Pick a day to see its numbered route.
+- **Drive times and Best order:** minutes between stops, plus a button that reorders a day for the shortest drive.
+- **Tour mode:** tap **Start tour** on a day. It shows the next stop with big Navigate buttons. When you finish a showing, tap **Done here, rate it** for a quick scorecard (kitchen, yard, garage, layout), photos and notes.
+- **Must-haves:** set the list on the Me tab (beds, price, size, plus things like a 3-car garage). Each home shows how many it meets.
+- **Compare:** on the Homes tab, tap **Compare**, pick 2 or 3 homes, and see them side by side with the best value in each row highlighted.
+- **Activity:** the bell shows what everyone else changed, like new ratings and confirmed showings.
 - **Live:** every change shows up on all three phones right away.
 - **No accounts:** everyone enters the same room code, then taps their name. The phone remembers it.
 
@@ -46,6 +52,8 @@ Built with Next.js, Tailwind CSS, Lucide icons and Supabase. Hosted free on Verc
 3. Go to the **Me** tab and tap **Invite Madison or your realtor** to text them the link. They just tap their name.
 4. On iPhone, tap Safari's Share button and choose **Add to Home Screen** so it opens like an app.
 
+**Already set up an earlier version?** Run `supabase/schema.sql` again in the SQL Editor. It's safe to re-run, and it adds what the new features need (scorecards, photos, activity, must-haves, map locations).
+
 If you ever change the environment variables in Vercel, go to **Deployments**, tap the **⋯** on the latest one, and choose **Redeploy**.
 
 ---
@@ -55,6 +63,8 @@ If you ever change the environment variables in Vercel, go to **Deployments**, t
 - **Privacy:** there are no passwords. Anyone who has both the app link and your room code can see and edit your trip, so share the code only with Madison and your realtor. "Only me" notes are hidden in the app, but they aren't encrypted.
 - **Link auto-fill:** Zillow and Realtor.com often block apps from reading their pages. When that happens the address still fills in from the link, and you add price and beds by hand. Redfin usually fills in more.
 - **Routes:** Google Maps routes up to 10 stops at a time, starting from where you are.
+- **Free map services:** addresses are placed on the map with the US Census geocoder (OpenStreetMap as a backup), drive times come from the public OSRM router, and map tiles come from OpenStreetMap. None need keys. They're shared community services, so drive times can occasionally be slow or unavailable.
+- **Photos** are stored in a public Supabase storage bucket. Anyone with a photo's exact link could open it, so don't photograph anything private.
 - **Supabase free tier** pauses a project after a week with no activity. If the app says it can't load, open Supabase and click **Restore project**.
 
 ## For developers
@@ -72,7 +82,12 @@ npm run build                # production build, zero TypeScript errors
 | `app/(app)/homes` | Homes list with filters and swipe-to-rate |
 | `app/(app)/home/[id]` | Home details: ratings, showing, tour day, notes |
 | `app/(app)/trip` | Jan 8–11 itinerary with drag and drop and route links |
-| `app/(app)/me` | Invite, switch person, leave room |
+| `app/(app)/me` | Invite, must-have list, switch person, leave room |
+| `app/(app)/map` | Map with rating-colored pins and day routes |
+| `app/(app)/tour` | Showing-day mode: next stop, navigate, scorecard, photos |
+| `app/(app)/compare` | Side-by-side compare of up to 3 homes |
+| `app/(app)/activity` | Activity feed |
+| `app/api/geocode`, `app/api/drive` | Free address lookup and drive times |
 | `app/api/unfurl` | Reads a listing link and returns address, price, beds, baths, sqft, photo |
 | `lib/room-store.tsx` | Supabase data loading, live updates, and actions |
 | `lib/listing.ts` | Address-from-link parsing and Fort Collins / Windsor detection |

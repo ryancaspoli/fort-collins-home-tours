@@ -2,8 +2,11 @@
 
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-ios-bg: #f2f2f7;
-  --color-ios-blue: #007aff;
+  --color-ios-bg: #f4f1ea;
+  --color-brand: #1d4a3a;
+  --color-brand-dark: #12301f;
+  --color-sunset: #e07a2f;
+  --color-sunset-light: #fde7d4;
   --color-ios-green: #34c759;
   --color-ios-orange: #ff9500;
   --color-ios-red: #ff3b30;

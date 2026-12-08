@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDownUp, Hand } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownUp, Columns3, Hand } from "lucide-react";
 import { useRoom } from "@/lib/room-store";
 import { isBuyer } from "@/lib/people";
 import type { Area, Home } from "@/lib/types";
@@ -15,7 +16,7 @@ type Sort = "newest" | "price" | "beds";
 const SORT_LABEL: Record<Sort, string> = { newest: "Newest", price: "Price", beds: "Beds" };
 
 export default function HomesPage() {
-  const { homes, person, ratingOf, loading } = useRoom();
+  const { homes, person, ratingOf, loading, compareIds, setCompareIds } = useRoom();
   const buyer = isBuyer(person);
   const [filter, setFilter] = useState<Filter>("all");
   const [area, setArea] = useState<Area | "All">("All");
@@ -68,22 +69,28 @@ export default function HomesPage() {
 
   return (
     <main className="px-4 pt-safe">
-      <header className="pb-3 pt-6">
+      <header className="pb-3 pt-4">
         <BrandBar />
-        <div className="flex items-end justify-between">
-        <div>
+        <div className="flex items-center justify-between gap-2">
           <h1 className="text-[34px] font-bold leading-tight tracking-tight">Homes</h1>
-          <p className="text-[13px] text-ios-gray">
-            Fort Collins &amp; Windsor · 5+ beds <LiveDot />
-          </p>
+          <div className="flex items-center">
+            <button
+              onClick={() => setCompareIds(compareIds === null ? [] : null)}
+              className={`flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium ${compareIds !== null ? "bg-brand text-white" : "text-brand active:bg-emerald-50"}`}
+            >
+              <Columns3 className="h-4 w-4" /> {compareIds !== null ? "Cancel" : "Compare"}
+            </button>
+            <button
+              onClick={() => setSort(sort === "newest" ? "price" : sort === "price" ? "beds" : "newest")}
+              className="flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium text-brand active:bg-emerald-50"
+            >
+              <ArrowDownUp className="h-4 w-4" /> {SORT_LABEL[sort]}
+            </button>
+          </div>
         </div>
-        <button
-          onClick={() => setSort(sort === "newest" ? "price" : sort === "price" ? "beds" : "newest")}
-          className="flex h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium text-ios-blue active:bg-blue-50"
-        >
-          <ArrowDownUp className="h-4 w-4" /> {SORT_LABEL[sort]}
-        </button>
-        </div>
+        <p className="text-[13px] text-ios-gray">
+          Fort Collins &amp; Windsor · 5+ beds <LiveDot />
+        </p>
       </header>
 
       <div className="sticky top-0 z-30 -mx-4 bg-ios-bg/90 px-4 pb-3 pt-safe backdrop-blur-xl">
@@ -117,14 +124,14 @@ export default function HomesPage() {
       {!hintHidden && homes.length > 0 && (
         <button
           onClick={() => setHintHidden(true)}
-          className="mb-3 flex w-full items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-left text-[13px] text-blue-800"
+          className="mb-3 flex w-full items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-left text-[13px] text-emerald-900"
         >
           <Hand className="h-4 w-4 shrink-0" />
           {buyer ? "Swipe a home left to rate it fast. Tap to see details." : "Swipe a home left to mark it requested or unavailable."}
         </button>
       )}
 
-      <div className="space-y-3">
+      <div className={`space-y-3 ${compareIds !== null ? "pb-24" : ""}`}>
         {list.map((h) => (
           <HomeCard key={h.id} home={h} />
         ))}
@@ -137,6 +144,20 @@ export default function HomesPage() {
           <p className="mt-1 text-[15px] text-ios-gray">
             {homes.length === 0 ? "Tap the blue + below and paste a Zillow, Redfin or Realtor.com link." : "Try a different filter."}
           </p>
+        </div>
+      )}
+      {compareIds !== null && (
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+64px)] z-40 mx-auto max-w-lg px-4 pb-3">
+          <div className="flex items-center gap-3 rounded-2xl bg-gray-900 p-3 pl-4 text-white shadow-xl">
+            <span className="flex-1 text-[15px]">{compareIds.length === 0 ? "Tap up to 3 homes" : `${compareIds.length} of 3 picked`}</span>
+            <Link
+              href="/compare"
+              aria-disabled={compareIds.length < 2}
+              className={`flex h-11 items-center rounded-xl px-4 text-[15px] font-semibold ${compareIds.length < 2 ? "pointer-events-none bg-white/20 text-white/60" : "bg-sunset text-white"}`}
+            >
+              Compare
+            </Link>
+          </div>
         </div>
       )}
     </main>

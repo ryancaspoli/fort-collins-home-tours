@@ -16,6 +16,9 @@ import ShowingEditor from "@/components/ShowingEditor";
 import DayPicker from "@/components/DayPicker";
 import NotesSection from "@/components/NotesSection";
 import Sheet from "@/components/Sheet";
+import MustHaves from "@/components/MustHaves";
+import Scorecard from "@/components/Scorecard";
+import PhotoStrip from "@/components/PhotoStrip";
 import HomeForm from "@/components/HomeForm";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -38,7 +41,7 @@ export default function HomeDetailPage() {
   if (!home) {
     return (
       <main className="px-4 pt-safe">
-        <Link href="/homes" className="flex h-11 items-center gap-1 pt-4 text-[17px] text-ios-blue">
+        <Link href="/homes" className="flex h-11 items-center gap-1 pt-4 text-[17px] text-brand">
           <ChevronLeft className="h-6 w-6" /> Homes
         </Link>
         {!loading && <p className="mt-16 text-center text-ios-gray">This home was removed.</p>}
@@ -50,15 +53,15 @@ export default function HomeDetailPage() {
   const m = ratingOf(home.id, "Madison");
   const other = BUYERS.find((b) => b !== person)!;
 
-  const linkBtn = "pressable flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white text-[14px] font-semibold text-ios-blue shadow-sm";
+  const linkBtn = "pressable flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white text-[14px] font-semibold text-brand shadow-sm";
 
   return (
     <main className="px-4 pt-safe">
       <div className="flex items-center justify-between pt-2">
-        <button onClick={() => router.back()} className="-ml-2 flex h-11 items-center gap-0.5 text-[17px] text-ios-blue">
+        <button onClick={() => router.back()} className="-ml-2 flex h-11 items-center gap-0.5 text-[17px] text-brand">
           <ChevronLeft className="h-7 w-7" /> Back
         </button>
-        <button onClick={() => setEditing(true)} className="flex h-11 items-center gap-1 px-2 text-[17px] text-ios-blue">
+        <button onClick={() => setEditing(true)} className="flex h-11 items-center gap-1 px-2 text-[17px] text-brand">
           <Pencil className="h-4 w-4" /> Edit
         </button>
       </div>
@@ -130,12 +133,24 @@ export default function HomeDetailPage() {
         )}
       </Section>
 
+      <Section title="Must-haves">
+        <MustHaves home={home} />
+      </Section>
+
+      <Section title="After the showing">
+        <Scorecard home={home} />
+      </Section>
+
+      <Section title="Photos">
+        <PhotoStrip homeId={home.id} />
+      </Section>
+
       <Section title="Showing">
         <ShowingEditor home={home} />
       </Section>
 
       <Section title="Tour day">
-        <DayPicker value={home.tour_day} onChange={(d) => updateHome(home.id, { tour_day: d })} />
+        <DayPicker value={home.tour_day} onChange={(d) => updateHome(home.id, { tour_day: d, tour_order: null })} />
       </Section>
 
       <Section title="Notes">

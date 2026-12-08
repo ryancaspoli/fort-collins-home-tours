@@ -87,11 +87,11 @@ export default function JoinPage() {
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
-              className="h-14 w-full rounded-2xl bg-white px-4 text-center text-xl font-semibold tracking-[0.2em] shadow-sm outline-none ring-ios-blue focus:ring-2"
+              className="h-14 w-full rounded-2xl bg-white px-4 text-center text-xl font-semibold tracking-[0.2em] shadow-sm outline-none ring-brand focus:ring-2"
             />
             <button
               disabled={busy || room.length < 4}
-              className="pressable flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-ios-blue text-[17px] font-semibold text-white disabled:opacity-40"
+              className="pressable flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-white disabled:opacity-40"
             >
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Continue <ArrowRight className="h-5 w-5" /></>}
             </button>
@@ -109,11 +109,11 @@ export default function JoinPage() {
             <button
               onClick={createRoom}
               disabled={busy}
-              className="pressable flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-ios-blue text-[17px] font-semibold text-white"
+              className="pressable flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-white"
             >
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Plus className="h-5 w-5" /> Start a new trip</>}
             </button>
-            <button onClick={() => setStep("code")} className="h-12 w-full text-[17px] text-ios-blue">
+            <button onClick={() => setStep("code")} className="h-12 w-full text-[17px] text-brand">
               Use a different code
             </button>
           </div>

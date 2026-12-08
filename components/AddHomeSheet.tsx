@@ -148,12 +148,12 @@ export default function AddHomeSheet({ open, onClose }: { open: boolean; onClose
                 <Loader2 className="h-5 w-5 animate-spin" /> Reading the listing…
               </div>
             ) : link.trim() ? (
-              <button className="pressable h-14 w-full rounded-2xl bg-ios-blue text-[17px] font-semibold text-white">Look it up</button>
+              <button className="pressable h-14 w-full rounded-2xl bg-brand text-[17px] font-semibold text-white">Look it up</button>
             ) : (
               <button
                 type="button"
                 onClick={pasteFromClipboard}
-                className="pressable flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-ios-blue text-[17px] font-semibold text-white"
+                className="pressable flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-white"
               >
                 <ClipboardPaste className="h-5 w-5" /> Paste link
               </button>
@@ -165,7 +165,7 @@ export default function AddHomeSheet({ open, onClose }: { open: boolean; onClose
               setDraft(EMPTY);
               setNotice(null);
             }}
-            className="flex h-12 w-full items-center justify-center gap-2 text-[17px] text-ios-blue"
+            className="flex h-12 w-full items-center justify-center gap-2 text-[17px] text-brand"
           >
             <PencilLine className="h-5 w-5" /> Enter details by hand
           </button>

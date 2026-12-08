@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Ban, Clock, House, ThumbsDown, ThumbsUp, HelpCircle } from "lucide-react";
+import { Ban, Check, Clock, House, ThumbsDown, ThumbsUp, HelpCircle } from "lucide-react";
 import type { Home } from "@/lib/types";
 import { useRoom } from "@/lib/room-store";
 import { isBuyer } from "@/lib/people";
 import { formatPrice, statsLine, street } from "@/lib/format";
 import { haptic } from "@/lib/ui";
+import { scoreHome } from "@/lib/criteria";
 import { MatchBadge, RatingChip, StatusBadge } from "./Badges";
 import SwipeRow, { type SwipeAction } from "./SwipeRow";
 
@@ -23,7 +24,10 @@ export function HomeThumb({ home, className = "h-24 w-24" }: { home: Home; class
 
 export default function HomeCard({ home }: { home: Home }) {
   const router = useRouter();
-  const { person, ratingOf, setRating, updateHome } = useRoom();
+  const { person, ratingOf, setRating, updateHome, criteria, compareIds, toggleCompare } = useRoom();
+  const must = scoreHome(home, criteria);
+  const selecting = compareIds !== null;
+  const selected = compareIds?.includes(home.id) ?? false;
   const r = ratingOf(home.id, "Ryan");
   const m = ratingOf(home.id, "Madison");
 
@@ -34,13 +38,18 @@ export default function HomeCard({ home }: { home: Home }) {
         { label: "Pass", icon: <ThumbsDown className="h-5 w-5" />, className: "bg-ios-red", onClick: () => (haptic(), setRating(home.id, "pass")) },
       ]
     : [
-        { label: "Requested", icon: <Clock className="h-5 w-5" />, className: "bg-ios-blue", onClick: () => updateHome(home.id, { showing_status: "requested" }) },
+        { label: "Requested", icon: <Clock className="h-5 w-5" />, className: "bg-brand", onClick: () => updateHome(home.id, { showing_status: "requested" }) },
         { label: "Unavailable", icon: <Ban className="h-5 w-5" />, className: "bg-ios-red", onClick: () => updateHome(home.id, { showing_status: "unavailable" }) },
       ];
 
   return (
-    <SwipeRow actions={actions} onTap={() => router.push(`/home/${home.id}`)}>
-      <div className="flex gap-3 p-3">
+    <SwipeRow actions={selecting ? [] : actions} onTap={() => (selecting ? toggleCompare(home.id) : router.push(`/home/${home.id}`))}>
+      <div className={`flex gap-3 p-3 ${selected ? "bg-emerald-50" : ""}`}>
+        {selecting && (
+          <span className={`mt-9 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-brand bg-brand text-white" : "border-gray-300"}`}>
+            {selected && <Check className="h-4 w-4" strokeWidth={3} />}
+          </span>
+        )}
         <HomeThumb home={home} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
@@ -57,6 +66,11 @@ export default function HomeCard({ home }: { home: Home }) {
             <RatingChip person="Madison" rating={m} />
             <MatchBadge a={r} b={m} />
             <StatusBadge home={home} />
+            {must.total > 0 && (
+              <span className={`inline-flex h-7 items-center rounded-full px-2.5 text-[12px] font-semibold ${must.met === must.total ? "bg-brand text-white" : "bg-gray-100 text-gray-600"}`}>
+                ✓ {must.met}/{must.total}
+              </span>
+            )}
           </div>
         </div>
       </div>
