@@ -3,9 +3,10 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ExternalLink, Heart, House, RotateCcw, Sparkles, Star, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, Heart, RotateCcw, Sparkles, Star, X } from "lucide-react";
 import { useRoom } from "@/lib/room-store";
 import { useSwipeDeck } from "@/lib/swipe-store";
+import ListingPhoto from "@/components/ListingPhoto";
 import { BUYERS, isBuyer, personInfo } from "@/lib/people";
 import { formatFullPrice, statsLine, street } from "@/lib/format";
 import { haptic } from "@/lib/ui";
@@ -66,14 +67,7 @@ function CandidateCard({
         setDrag({ x: 0, y: 0, active: false });
       }}
     >
-      {c.photo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.photo_url} alt="" draggable={false} className="h-full w-full object-cover" />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-gray-200">
-          <House className="h-20 w-20 text-gray-400" />
-        </div>
-      )}
+      <ListingPhoto src={c.photo_url} className="h-full w-full" />
 
       <span className="absolute left-5 top-6 -rotate-12 rounded-xl border-4 border-emerald-400 px-3 py-1 text-[28px] font-black tracking-wider text-emerald-400" style={{ opacity: likeO }}>
         LIKE
@@ -217,10 +211,7 @@ export default function SwipePage() {
           <>
             {next && (
               <div className="absolute inset-0 scale-[0.95] overflow-hidden rounded-[28px] bg-gray-300 opacity-80">
-                {next.photo_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={next.photo_url} alt="" className="h-full w-full object-cover" />
-                )}
+                <ListingPhoto src={next.photo_url} className="h-full w-full" />
               </div>
             )}
             <CandidateCard key={top.id} c={top} otherVote={voteOf(top.id, other)} otherName={other} onSwipe={decide} flyOut={flyOut} />
