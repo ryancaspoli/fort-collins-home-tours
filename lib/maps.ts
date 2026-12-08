@@ -24,3 +24,9 @@ export function zillowUrl(h: { zillow_url?: string | null; address: string }): s
   const slug = h.address.replace(/[#,]/g, "").trim().replace(/\s+/g, "-");
   return `https://www.zillow.com/homes/${encodeURIComponent(slug)}_rb/`;
 }
+
+/** The home's Realtor.com page, or a search that finds it by address when we don't have the page. */
+export function realtorUrl(h: { realtor_url?: string | null; address: string }): string {
+  if (h.realtor_url) return h.realtor_url;
+  return `https://www.google.com/search?q=${encodeURIComponent(`site:realtor.com "${h.address}"`)}&btnI=1`;
+}
