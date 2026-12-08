@@ -156,7 +156,7 @@ export default function HomesPage() {
           <p className="text-5xl">🏡</p>
           <p className="mt-3 text-[17px] font-semibold">{homes.length === 0 ? "No homes yet" : "Nothing here"}</p>
           <p className="mt-1 text-[15px] text-ios-gray">
-            {homes.length === 0 ? "Tap the blue + below and paste a Zillow, Redfin or Realtor.com link." : "Try a different filter."}
+            {homes.length === 0 ? "Tap the orange + below and paste a Zillow, Redfin or Realtor.com link." : "Try a different filter."}
           </p>
         </div>
       )}
