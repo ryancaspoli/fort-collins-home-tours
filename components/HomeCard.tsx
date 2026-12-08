@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Ban, Check, Clock, House, ThumbsDown, ThumbsUp, HelpCircle } from "lucide-react";
+import { Ban, Check, Clock, ThumbsDown, ThumbsUp, HelpCircle } from "lucide-react";
 import type { Home } from "@/lib/types";
 import { useRoom } from "@/lib/room-store";
 import { isBuyer } from "@/lib/people";
@@ -10,16 +10,10 @@ import { haptic } from "@/lib/ui";
 import { scoreHome } from "@/lib/criteria";
 import { MatchBadge, RatingChip, StatusBadge } from "./Badges";
 import SwipeRow, { type SwipeAction } from "./SwipeRow";
+import ListingPhoto from "./ListingPhoto";
 
 export function HomeThumb({ home, className = "h-24 w-24" }: { home: Home; className?: string }) {
-  return home.photo_url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={home.photo_url} alt="" loading="lazy" className={`${className} shrink-0 rounded-xl bg-gray-100 object-cover`} />
-  ) : (
-    <div className={`${className} flex shrink-0 items-center justify-center rounded-xl bg-gray-100`}>
-      <House className="h-8 w-8 text-gray-300" />
-    </div>
-  );
+  return <ListingPhoto src={home.photo_url} lazy className={`${className} shrink-0 rounded-xl`} iconClassName="h-8 w-8" />;
 }
 
 export default function HomeCard({ home }: { home: Home }) {

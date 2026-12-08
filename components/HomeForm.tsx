@@ -68,7 +68,7 @@ export default function HomeForm({
 
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo} alt="" className="h-44 w-full rounded-2xl object-cover" onError={() => setPhoto("")} />
+        <img src={photo} alt="" referrerPolicy="no-referrer" className="h-44 w-full rounded-2xl object-cover" onError={() => setPhoto("")} />
       )}
 
       <div className="overflow-hidden rounded-2xl bg-white">
