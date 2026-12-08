@@ -10,7 +10,6 @@ import { formatFullPrice, statsLine, street } from "@/lib/format";
 import { appleMapsUrl, googleMapsUrl } from "@/lib/maps";
 import { ratingInfo } from "@/lib/ui";
 import { MatchBadge } from "@/components/Badges";
-import { HomeThumb } from "@/components/HomeCard";
 import RatingPicker from "@/components/RatingPicker";
 import ShowingEditor from "@/components/ShowingEditor";
 import DayPicker from "@/components/DayPicker";
@@ -19,6 +18,8 @@ import Sheet from "@/components/Sheet";
 import MustHaves from "@/components/MustHaves";
 import Scorecard from "@/components/Scorecard";
 import PhotoStrip from "@/components/PhotoStrip";
+import PhotoGallery from "@/components/PhotoGallery";
+import { listingPhotos } from "@/lib/photos";
 import HomeForm from "@/components/HomeForm";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -66,7 +67,9 @@ export default function HomeDetailPage() {
         </button>
       </div>
 
-      <HomeThumb home={home} className="mt-1 h-56 w-full rounded-2xl" />
+      <div className="mt-1">
+        <PhotoGallery photos={listingPhotos(home)} />
+      </div>
 
       <div className="mt-4 px-1">
         <p className="text-[30px] font-bold leading-tight tracking-tight">{formatFullPrice(home.price)}</p>

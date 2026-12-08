@@ -7,6 +7,8 @@ import { ChevronLeft, ExternalLink, Heart, RotateCcw, Sparkles, Star, X } from "
 import { useRoom } from "@/lib/room-store";
 import { useSwipeDeck } from "@/lib/swipe-store";
 import ListingPhoto from "@/components/ListingPhoto";
+import PhotoDots from "@/components/PhotoDots";
+import { listingPhotos } from "@/lib/photos";
 import { BUYERS, isBuyer, personInfo } from "@/lib/people";
 import { formatFullPrice, statsLine, street } from "@/lib/format";
 import { haptic } from "@/lib/ui";
@@ -30,6 +32,8 @@ function CandidateCard({
 }) {
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const start = useRef<{ x: number; y: number } | null>(null);
+  const photos = listingPhotos(c);
+  const [photo, setPhoto] = useState(0);
 
   const out =
     flyOut === "right" ? "translate(140%, 0) rotate(20deg)" : flyOut === "left" ? "translate(-140%, 0) rotate(-20deg)" : flyOut === "up" ? "translate(0, -130%)" : null;
@@ -53,11 +57,18 @@ function CandidateCard({
         if (!start.current) return;
         setDrag({ x: e.clientX - start.current.x, y: e.clientY - start.current.y, active: true });
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
         if (!start.current) return;
         start.current = null;
         const { x, y } = drag;
         setDrag({ x: 0, y: 0, active: false });
+        // A tap (not a drag) flips photos: left third goes back, the rest goes forward.
+        if (Math.abs(x) < 8 && Math.abs(y) < 8 && photos.length > 1) {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const back = e.clientX - rect.left < rect.width / 3;
+          setPhoto((p) => (back ? Math.max(0, p - 1) : Math.min(photos.length - 1, p + 1)));
+          return;
+        }
         if (y < -THRESHOLD_UP && Math.abs(x) < THRESHOLD_X) onSwipe("up");
         else if (x > THRESHOLD_X) onSwipe("right");
         else if (x < -THRESHOLD_X) onSwipe("left");
@@ -67,7 +78,10 @@ function CandidateCard({
         setDrag({ x: 0, y: 0, active: false });
       }}
     >
-      <ListingPhoto src={c.photo_url} className="h-full w-full" />
+      <ListingPhoto src={photos[photo]} className="h-full w-full" />
+      <PhotoDots count={photos.length} index={photo} />
+      {/* Load the next photo early so flipping feels instant. */}
+      {photos[photo + 1] && <link rel="preload" as="image" href={photos[photo + 1]} referrerPolicy="no-referrer" />}
 
       <span className="absolute left-5 top-6 -rotate-12 rounded-xl border-4 border-emerald-400 px-3 py-1 text-[28px] font-black tracking-wider text-emerald-400" style={{ opacity: likeO }}>
         LIKE
@@ -80,7 +94,7 @@ function CandidateCard({
       </span>
 
       {otherVote && otherVote !== "left" && (
-        <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-gray-900 shadow" style={{ opacity: 1 - Math.max(likeO, nopeO) }}>
+        <span className="absolute left-4 top-6 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-gray-900 shadow" style={{ opacity: 1 - Math.max(likeO, nopeO) }}>
           {otherVote === "up" ? <Star className="h-4 w-4 fill-sunset text-sunset" /> : <Heart className="h-4 w-4 fill-brand text-brand" />}
           {otherName} {otherVote === "up" ? "super-liked" : "liked"} this
         </span>
@@ -202,7 +216,7 @@ export default function SwipePage() {
         <h1 className="text-[28px] font-bold tracking-tight">Discover</h1>
         {queue.length > 0 && <span className="text-[13px] text-ios-gray">{queue.length} to go</span>}
       </div>
-      <p className="mb-3 text-[13px] text-ios-gray">Right to like, left to pass, up to super-like. Both like it, or one super-like, and it&apos;s on the list.</p>
+      <p className="mb-3 text-[13px] text-ios-gray">Tap the photo to see more. Right to like, left to pass, up to super-like. Both like it, or one super-like, and it&apos;s on the list.</p>
 
       <div className="relative flex-1">
         {loading ? (
@@ -211,7 +225,7 @@ export default function SwipePage() {
           <>
             {next && (
               <div className="absolute inset-0 scale-[0.95] overflow-hidden rounded-[28px] bg-gray-300 opacity-80">
-                <ListingPhoto src={next.photo_url} className="h-full w-full" />
+                <ListingPhoto src={listingPhotos(next)[0]} className="h-full w-full" />
               </div>
             )}
             <CandidateCard key={top.id} c={top} otherVote={voteOf(top.id, other)} otherName={other} onSwipe={decide} flyOut={flyOut} />

@@ -20,6 +20,7 @@ interface CandidateIn {
   baths?: unknown;
   sqft?: unknown;
   photo_url?: unknown;
+  photo_urls?: unknown;
   listing_url?: unknown;
   source?: unknown;
   match_reasons?: unknown;
@@ -34,6 +35,12 @@ const url = (v: unknown) => {
   const s = str(v, 2000);
   return s && /^https:\/\//i.test(s) ? s : null;
 };
+
+// Main photo first, then the rest; https only, no repeats, at most 15.
+function photoList(c: CandidateIn): string[] {
+  const list = [c.photo_url, ...(Array.isArray(c.photo_urls) ? c.photo_urls : [])].map(url).filter((u): u is string => !!u);
+  return Array.from(new Set(list)).slice(0, 15);
+}
 
 function authorized(req: Request) {
   const secret = process.env.INGEST_SECRET;
@@ -67,18 +74,24 @@ export async function POST(req: Request) {
   if (!roomRow) return NextResponse.json({ error: `Room ${room} not found` }, { status: 404 });
 
   const { data: existing } = await supabase.from("swipe_candidates").select("address").eq("room", room);
-  const seen = new Set((existing ?? []).map((r: { address: string }) => r.address.toLowerCase()));
+  const existingAddr = new Map((existing ?? []).map((r: { address: string }) => [r.address.toLowerCase(), r.address]));
+  const seen = new Set(existingAddr.keys());
 
   const rows = [];
   const skipped: string[] = [];
+  const photoUpdates: { address: string; photo_url: string; photo_urls: string[] }[] = [];
   for (const c of body.candidates as CandidateIn[]) {
     const address = str(c.address, 200);
     if (!address) {
       skipped.push("(missing address)");
       continue;
     }
+    const photos = photoList(c);
     if (seen.has(address.toLowerCase())) {
-      skipped.push(address);
+      // Already in the deck: just refresh its photos if new ones were sent.
+      if (photos.length && existingAddr.has(address.toLowerCase())) {
+        photoUpdates.push({ address: existingAddr.get(address.toLowerCase())!, photo_url: photos[0], photo_urls: photos });
+      } else skipped.push(address);
       continue;
     }
     seen.add(address.toLowerCase());
@@ -93,7 +106,8 @@ export async function POST(req: Request) {
       beds: num(c.beds),
       baths: num(c.baths),
       sqft: num(c.sqft) != null ? Math.round(num(c.sqft)!) : null,
-      photo_url: url(c.photo_url),
+      photo_url: photos[0] ?? null,
+      photo_urls: photos,
       listing_url: listing,
       source: str(c.source, 40) ?? (listing ? sourceFor(listing) : null),
       match_reasons: Array.isArray(c.match_reasons) ? c.match_reasons.map((r) => str(r, 80)).filter(Boolean).slice(0, 8) : [],
@@ -104,5 +118,14 @@ export async function POST(req: Request) {
     const { error } = await supabase.from("swipe_candidates").insert(rows);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ added: rows.length, skipped: skipped.length, skipped_addresses: skipped });
+  let photosUpdated = 0;
+  for (const u of photoUpdates) {
+    const { error } = await supabase
+      .from("swipe_candidates")
+      .update({ photo_url: u.photo_url, photo_urls: u.photo_urls })
+      .eq("room", room)
+      .eq("address", u.address);
+    if (!error) photosUpdated++;
+  }
+  return NextResponse.json({ added: rows.length, photos_updated: photosUpdated, skipped: skipped.length, skipped_addresses: skipped });
 }

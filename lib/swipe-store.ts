@@ -95,6 +95,7 @@ export function useSwipeDeck(room: string, person: Person, onPromoted?: () => vo
         baths: c.baths,
         sqft: c.sqft,
         photo_url: c.photo_url,
+        photo_urls: c.photo_urls ?? [],
         added_by: person,
       });
       if (error) {
