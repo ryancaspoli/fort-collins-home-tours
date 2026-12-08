@@ -210,3 +210,8 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Newer Supabase projects don't grant table access to the API roles by default.
+-- Without this the app shows "permission denied for table rooms".
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
